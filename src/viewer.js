@@ -2,8 +2,9 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {stepOnStairs} from './stairs.js'
 import {exterior} from './exterior.js'
+import {plot} from './compound.js'
 import {interior} from './rooms.js'
-import {rooms,views,exteriorViews} from './layout.js'
+import {rooms,views,exteriorViews,roomLabel,surfaceLabel} from './layout.js'
 import {movementInput,walkSpace,roomAt} from './walk.js'
 
 export function viewer(container,select,enterRoom,startWalking){
@@ -49,43 +50,59 @@ export function viewer(container,select,enterRoom,startWalking){
     sun.color.set([0xfff7eb,0xffb56b,0x99bfff][i]);sun.intensity=[2.03,2.32,.72][i]
     hemi.color.set([0xf5f9ff,0xfff0e2,0x99baff][i])
     hemi.groundColor.set([0xe5dfda,0xfbd4b3,0x8398d4][i])
-    hemi.intensity=(inside?[1.94,1.41,.58]:[1.52,1.17,.48])[i]
+    hemi.intensity=(inside?[1.87,1.39,.57]:[1.52,1.17,.48])[i]
     fill.intensity=inside?.36:night?.14:.45
     ground.material.opacity=night?.26:.15
     sky.set([0xe4f1fc,0xffdaa1,0x182442][i])
     scene.background=inside?sky:null
     for(const model of visible){
-    model.glass.emissive.set(night?(inside?0x040817:0xffad53):golden?0xffbe76:0xb6dbff)
-    model.glass.emissiveIntensity=inside?(night?.02:.62):night?1.18:.04
-    model.glass.color.set(inside?(night?'#223456':'#dce7ed'):'#526677')
-    model.bulbs.emissiveIntensity=night?2.4:.18
+      for(const child of model.group.children)if(child.userData.horizon){
+        child.material.color.set([0xffffff,0xffce88,0x26304a][i])
+      }
+      model.glass.emissive.set(night?(inside?0x040817:0xffad53):golden?0xffbe76:0xb6dbff)
+      model.glass.emissiveIntensity=inside?(night?.01:.21):night?.36:.025
+      model.glass.color.set(inside?(night?'#223456':'#dce7ed'):'#526677')
+      model.bulbs.emissiveIntensity=night?2.4:.18
     }
     lamps.forEach((lamp,j)=>{
-      const points=inside?[[0,2.68,.35],[-1.4,1.94,.02],[.72,2.42,-1.2]]:[[-1.1,3.14,3.52],[1.65,6.77,.74],[3.85,5.96,4.22]]
+      const points=inside?[[.29,1.94,.52],[-.88,1.72,.18],[.53,1.88,-.82]]:[[-1.1,3.14,3.52],[1.65,6.77,.74],[3.85,5.96,4.22]]
       lamp.position.set(...points[j])
       if(inside)lamp.position.applyQuaternion(model.group.quaternion).add(model.group.position)
       lamp.color.set(inside&&!golden&&!night?0xfff4ea:0xffd19a)
-      lamp.intensity=inside?([2.55,3.15,7.5][i]*[1,.6,.32][j])*(area.startsWith('Bath')?.4:1):[.35,4.2,19][i]
+      lamp.intensity=inside?([.54,.86,1.75][i]*[1,.63,.49][j])*(area.startsWith('Bath')?.27:1):[.35,4.2,19][i]
     })
     renderer.shadowMap.needsUpdate=true;mark()
   }
   function roomView(){
+    if(camera.view?.enabled)camera.clearViewOffset()
+    camera.near=.025
     camera.fov=fov
     camera.rotation.order='YXZ';camera.rotation.set(pitch,-yaw,0)
     camera.updateProjectionMatrix();mark()
   }
   let aerial=false
   function exteriorLens(){
-    const [,,eye,target,width,height]=exteriorViews[viewIndex]
+    const [,,eye,target,width,height,mode]=exteriorViews[viewIndex]
     const distance=new T.Vector3(...eye).distanceTo(new T.Vector3(...target))
     const close=(distance<15||exteriorViews[viewIndex][6]==='site')&&!aerial
     const span=aerial?Math.max(38,41/camera.aspect):Math.max(height,width/camera.aspect)
+    // Look along the walkway so the gates stay vertically aligned on screen.
+    // Shift the framing, not the camera axis, to include the whole compound.
+    if(mode==='overview'&&!aerial){
+      const centre=(plot.west+plot.east)/2
+      // Centre the nearer, wider road edge so neither corner is cropped.
+      const roadDepth=(plot.road-target[2])*(eye[2]-target[2])/distance
+      const roadSpan=span-2*roadDepth*Math.tan(Math.PI/12)
+      camera.setViewOffset(camera.aspect,1,(centre-target[0])/roadSpan,0,camera.aspect,1)
+    }else if(camera.view?.enabled)camera.clearViewOffset()
     // Keep terrace cameras on the deck even on portrait screens.
     camera.fov=close?Math.min(116,T.MathUtils.radToDeg(2*Math.atan(span/(2*distance)))):30
     homeDist=close?distance:span/(2*Math.tan(Math.PI/12))
+    camera.near=close?.035:.2
+    camera.far=Math.max(180,homeDist*2.2+45)
     controls.minDistance=close?2.35:6
     controls.maxDistance=close?homeDist*1.75:homeDist*2.2
-    controls.maxPolarAngle=close?Math.PI*.59:Math.PI*.55
+    controls.maxPolarAngle=close?Math.max(Math.PI*.59,Math.acos((eye[1]-target[1])/distance)):Math.PI*.55
     camera.updateProjectionMatrix()
   }
   function frameExterior(eye,target){
@@ -125,9 +142,13 @@ export function viewer(container,select,enterRoom,startWalking){
       }else frameExterior(eye,target)
     }
   }
+  const size=new T.Vector2()
   function resize(){
     const {clientWidth:w,clientHeight:h}=container
     if(!w||!h)return
+    // Setting the same canvas size again clears its already rendered first frame.
+    if(size.x===w&&size.y===h)return
+    size.set(w,h)
     renderer.setSize(w,h,false)
     camera.aspect=w/h
     if(!inside&&!stairs){
@@ -211,7 +232,11 @@ export function viewer(container,select,enterRoom,startWalking){
     mark()
   }
   resize();change('Exterior')
-  new ResizeObserver(resize).observe(container)
+  // A resize clears the WebGL buffer. Repaint in the same frame during panel transitions.
+  new ResizeObserver(()=>{
+    resize()
+    if(dirty)draw()
+  }).observe(container)
   const ray=new T.Raycaster(),tip=document.querySelector('#tip')
   function pick(e){
     const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top
@@ -240,9 +265,10 @@ export function viewer(container,select,enterRoom,startWalking){
         if(drag||spinning)return
         const hit=pick(e)
         if(!hit)return
-        tip.style.left=Math.min(e.offsetX+12,canvas.clientWidth-156)+'px'
-        tip.style.top=Math.max(3,e.offsetY-40)+'px'
-        tip.textContent=hit.surface;tip.hidden=false
+        tip.textContent=roomLabel(hit.area)+' · '+surfaceLabel(hit.area,hit.surface)
+        tip.hidden=false
+        tip.style.left=Math.max(3,Math.min(e.offsetX+12,canvas.clientWidth-tip.offsetWidth-6))+'px'
+        tip.style.top=Math.max(3,e.offsetY-tip.offsetHeight-5)+'px'
       },320)
     }
   })
@@ -256,7 +282,10 @@ export function viewer(container,select,enterRoom,startWalking){
     drag=null
   })
   canvas.addEventListener('wheel',e=>{if(inside||stairs){e.preventDefault();zoom(Math.exp(e.deltaY*.001))}},{passive:false})
-  const draw=()=>renderer.render(scene,camera)
+  function draw(){
+    renderer.render(scene,camera)
+    dirty=false
+  }
   let before=0
   function tick(time){
     const dt=Math.min(.1,(time-before)*.001);before=time
@@ -269,7 +298,7 @@ export function viewer(container,select,enterRoom,startWalking){
         yaw+=(goalYaw-yaw)*speed;pitch+=(goalPitch-pitch)*speed;fov+=(goalFov-fov)*speed;roomView()
       }
     }else controls.update(dt)
-    if(dirty){draw();dirty=false}
+    if(dirty)draw()
     requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
@@ -286,10 +315,19 @@ export function viewer(container,select,enterRoom,startWalking){
     renderer.shadowMap.needsUpdate=true
     mark()
   }
+  const {extras,gates}=models.Exterior
+  function configure(layers,closed){
+    for(const [id,group] of Object.entries(extras))group.visible=layers.includes(id)
+    for(const [name,entry] of Object.entries(gates))entry.set(closed.includes(name))
+    renderer.shadowMap.needsUpdate=true
+    mark()
+  }
   function overhead(){
     aerial=true;stairs=false;controls.enabled=true
     navigation.clear()
     frameExterior([-9.44,40,10.85],[-9.44,0,8.38])
   }
-  return {lighting,change,paint,zoom,fit,screenshot,garden,overhead,get stairs(){return stairs},get view(){return viewIndex},get leaves(){return model.leaves||[]},mark,spin(value){spinning=controls.autoRotate=value}}
+  return {lighting,change,paint,zoom,fit,screenshot,garden,overhead,configure,draw,
+    layers:Object.fromEntries(Object.entries(extras).map(([id,group])=>[id,group.name])),
+    entries:Object.keys(gates),get stairs(){return stairs},get view(){return viewIndex},get leaves(){return model.leaves||[]},mark,spin(value){spinning=controls.autoRotate=value}}
 }

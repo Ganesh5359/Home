@@ -1,7 +1,9 @@
 import {createElement, House,Armchair, Pencil,Undo2,Redo2,RotateCcw,Download,ChevronDown,Image,FileJson,Sun,Sunset,Moon,DoorOpen,PaintRoller,Images,Minus,Plus,Scan,Orbit,Maximize,ChevronsRight,Pipette,X,ChevronLeft,ChevronRight,Check,SwitchCamera} from 'lucide'
 import {viewer} from './viewer.js'
+import {firstPlan} from './extras.js'
+const publicSite=import.meta.env.MODE==='public'
 import {findShade,shadeSuggestions,colorChange} from './shades.js'
-import {rooms,views as indoorViews,exteriorViews,photoFile} from './layout.js'
+import {rooms,views as indoorViews,exteriorViews,exteriorSections,photoFile,roomLabel,surfaceLabel} from './layout.js'
 const views={Exterior:exteriorViews,...indoorViews}
 const icons={House,Armchair,Pencil,Undo2,Redo2,RotateCcw,Download,ChevronDown,Image,FileJson,Sun,Sunset,Moon,DoorOpen,PaintRoller,Images,Minus,Plus,Scan,Orbit,Maximize,ChevronsRight,Pipette,X,ChevronLeft,ChevronRight,SwitchCamera}
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
@@ -37,7 +39,16 @@ const setPressed=(button,on)=>button.setAttribute('aria-pressed',String(on))
 const room=$('#room'),collection=$('#collection'),picker=$('#picker'),hex=$('#hex')
 const shadeInput=$('#shadeCode'),shadeName=$('#shadeName')
 for(const key in palettes)collection.add(new Option(key))
-for(const key in rooms)room.add(new Option(key))
+function optionsGroup(label,options){
+  const group=document.createElement('optgroup')
+  group.label=label
+  group.append(...options)
+  return group
+}
+for(const [level,names] of Object.entries({
+  'Ground floor':['Living hall','Kitchen','Bedroom 1','Bathroom 1','Bedroom 2','Bathroom 2'],
+  'First floor':['Upstairs bedroom']
+}))room.append(optionsGroup(level,names.map(key=>new Option(roomLabel(key),key))))
 const app=viewer($('#viewer'),(hit,owner)=>{
   if(area!==owner){room.value=owner;switchArea(owner)}
   surface=hit;collapse(false);refresh()
@@ -49,20 +60,72 @@ const app=viewer($('#viewer'),(hit,owner)=>{
 })
 const view=$('#view'),match=$('#match')
 const angleState=new Map()
+function extrasMenu(open){
+  if(open&&!$('#beds').hidden)plan(false)
+  $('#extras').hidden=!open
+  $('#extrasButton').setAttribute('aria-expanded',open)
+}
+const toggles=(parent,items)=>Object.fromEntries(Object.entries(items).map(([key,text])=>{
+  const label=document.createElement('label'),input=document.createElement('input')
+  input.type='checkbox'
+  input.onchange=applyExtras
+  label.append(text,input)
+  $(parent).append(label)
+  return [key,input]
+}))
+const layers=toggles('#layers',app.layers)
+const gateLabels={'Front gate':'Front porch gate','Side gate':'Side porch gate','Terrace door':'Terrace bedroom door'}
+const entries=toggles('#entries',Object.fromEntries(app.entries.map(id=>[id,gateLabels[id]||id])))
+const active=inputs=>Object.keys(inputs).filter(key=>inputs[key].checked)
+function applyExtras(){
+  const selection=active(layers)
+  app.configure(selection,active(entries))
+  setPressed($('#bare'),!selection.length)
+  setPressed($('#diagram'),selection.length===firstPlan.length&&firstPlan.every(id=>selection.includes(id)))
+  showPhoto(false)
+}
+function design(ids){
+  for(const [id,input] of Object.entries(layers))input.checked=ids.includes(id)
+  for(const [id,input] of Object.entries(entries))input.checked=id==='Side gate'
+  applyExtras()
+}
+$('#extrasButton').onclick=()=>extrasMenu($('#extras').hidden)
+$('#closeExtras').onclick=()=>extrasMenu(false)
+$('#bare').onclick=()=>{garden(false);design([]);chooseView(0)}
+$('#diagram').onclick=()=>{design(firstPlan);chooseView(0)}
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#extras,#extrasButton'))extrasMenu(false)
+})
+design(firstPlan)
 function showPhoto(visible){
   match.hidden=!visible
-  $('#compare').textContent=visible?'3D view':'Photo'
+  $('#compare').textContent=visible?'3D view':area==='Exterior'&&view.selectedIndex===0?'Diagram':'Photo'
   setPressed($('#compare'),visible)
 }
 function chooseView(n){
+  extrasMenu(false)
+  view.selectedIndex=n
+  if(area==='Exterior'){
+    const preset=exteriorViews[n], [label,key]=preset
+    // Detail cameras show the element being inspected, without changing unrelated layers.
+    const focus={'Tulasi Brindavan':'tulasi',Warehouse:'warehouse','Rear access steps':'stairs','Right passage steps':'stairs','Rear passage':'stairs','Front walkway':'walk'}
+    if(focus[label])layers[focus[label]].checked=true
+    if(['Front facade','Front walkway','Porch details'].includes(label))entries['Front gate'].checked=false
+    const closed={'7.33.43 PM (1)':'Front gate','7.33.43 PM':'Side gate','7.33.43 PM (2)':'Driveway gate','7.33.46 PM (1)':'Terrace door'}
+    if(closed[key])entries[closed[key]].checked=true
+    if(layers.canopy.checked&&exteriorSections['Side courtyard'].includes(preset)){
+      layers.canopy.checked=false
+      toast('Canopy switched off for this photo view')
+    }
+    applyExtras()
+  }
   showPhoto(false)
   spin(false)
   $('#beds').hidden=true
   $('#aerial').setAttribute('aria-expanded',false)
-  view.selectedIndex=n
   app.fit(n)
   $('#walk').hidden=area==='Exterior'&&!app.stairs
-  $('#compare').hidden=!views[area][n][1]
+  $('#compare').hidden=publicSite||!views[area][n][1]
 }
 function setDoors(){
   const controls=$('#angles')
@@ -169,16 +232,21 @@ function spin(v){
   app.spin(spinning=v);setPressed($('#spin'),v)
 }
 function switchArea(name,walking=false){
+  extrasMenu(false)
   $('#beds').hidden=true
   $('#aerial').setAttribute('aria-expanded',false)
   if(name!==area){area=name;spin(false);if(!walking)app.change(name)}
   showPhoto(false)
   $('#views').hidden=false
-  view.replaceChildren(...views[area].map(([label])=>new Option(label)))
-  if(!walking)chooseView(0)
-  else $('#compare').hidden=!views[area][0][1]
-  setDoors()
   const outside=area==='Exterior'
+  const sections=outside?exteriorSections:{[roomLabel(area)]:views[area]}
+  view.replaceChildren(...Object.entries(sections).map(([heading,list])=>
+    optionsGroup(heading,list.map(([label])=>new Option(label)))))
+  view.setAttribute('aria-label',roomLabel(area)+' viewpoint')
+  $('#surfaceHeading').textContent=roomLabel(area)+' · Paint surfaces'
+  if(!walking)chooseView(0)
+  else $('#compare').hidden=publicSite||!views[area][0][1]
+  setDoors()
   $('main').classList.toggle('inside',!outside)
   setPressed($('#outdoor'),outside);setPressed($('#indoor'),!outside)
   $('#rooms').hidden=outside
@@ -188,7 +256,7 @@ function switchArea(name,walking=false){
   for(const key in paints[area]){
     const b=document.createElement('button')
     b.dataset.name=key
-    b.innerHTML='<span class="chip"></span>'+key+'<span class="code"></span>'
+    b.innerHTML='<span class="chip"></span>'+surfaceLabel(area,key)+'<span class="code"></span>'
     b.onclick=()=>{surface=key;refresh()}
     $('#surfaces').append(b)
   }
@@ -199,7 +267,7 @@ function collapse(value){
   $('main').classList.toggle('closed',value)
   $('#studio').hidden=value;$('#show').hidden=!value
 }
-switchArea(area);swatches()
+switchArea(area);swatches();app.draw()
 $('#outdoor').onclick=()=>switchArea('Exterior')
 $('#indoor').onclick=()=>switchArea(room.value)
 room.onchange=()=>{switchArea(room.value);room.blur()}
@@ -207,10 +275,11 @@ $('#reverse').onclick=()=>chooseView((app.view+1)%views[area].length)
 view.onchange=()=>{chooseView(view.selectedIndex);view.blur()}
 $('#compare').onclick=()=>{
   if(!match.hidden){showPhoto(false);return}
-  chooseView(app.view)
+  app.fit(app.view)
+  spin(false)
   const key=views[area][app.view][1]
   match.src=photoURL(key)
-  match.alt=area+' · '+view.value
+  match.alt=roomLabel(area)+' · '+view.value
   showPhoto(true)
 }
 document.addEventListener('pointerdown',e=>{
@@ -290,15 +359,23 @@ function download(url,ext){
 }
 $('#shot').onclick=()=>download(app.screenshot(),area+'.png')
 $('#json').onclick=()=>{
-  const blob=new Blob([JSON.stringify({project,paints},null,2)],{type:'application/json'})
+  const compound={extras:active(layers),closed:active(entries),garden:$('#planting').getAttribute('aria-pressed')==='true'}
+  const blob=new Blob([JSON.stringify({project,paints,compound},null,2)],{type:'application/json'})
   const url=URL.createObjectURL(blob);download(url,'paints.json');setTimeout(()=>URL.revokeObjectURL(url),3000)
 }
 $('#name').onclick=()=>{$('#rename input').value=project;$('#rename').showModal();$('#rename input').select()}
 $('#rename form').onsubmit=()=>{$('#name span').textContent=project=$('#rename input').value.trim()||project}
-const images=Object.entries(import.meta.glob('../*.{jpg,jpeg}',{eager:true,query:'?url',import:'default'}))
+$('#refs').hidden=publicSite
+const images=publicSite?[]:Object.entries(import.meta.glob('../*.{jpg,jpeg}',{eager:true,query:'?url',import:'default'}))
+const diagramImage=publicSite?null:import.meta.glob('../compound-design-concept.png',{eager:true,query:'?inline',import:'default'})['../compound-design-concept.png']
 const photos=[
+  ['compound-design-concept.png','Compound · First plan'],
+  ['4.54.11 PM','First floor · Window and bedroom door'],
+  ['7.33.42 PM','Side gate · From veranda'],
+  ['7.33.44 PM','Driveway gate · Floral panels'],
+  ...Object.entries(indoorViews).flatMap(([name,list])=>list.filter(([,key])=>key?.startsWith('7.33.')).map(([label,key])=>[key,name+' · '+label])),
   ['28 AM (1)','Exterior · Entrances'],['29 AM','Exterior · Rear staircase'],['28 AM (2)','Exterior · Side elevation'],
-  ...exteriorViews.filter(([,key])=>key?.includes(' PM')).map(([label,key])=>[key,label]),
+  ...exteriorViews.filter(([,key],i)=>key?.includes(' PM')&&exteriorViews.findIndex(v=>v[1]===key)===i).map(([label,key])=>[key,'Exterior · '+label]),
   ['4.21.41 PM (1)','Upstairs bedroom · Entry and bathroom'],
   ['26 AM','Living hall · Entry'],['26 AM (1)','Living hall · Media unit'],
   ['25 AM.jpeg','Kitchen · Counter'],['25 AM (1)','Kitchen · Overhead storage'],
@@ -310,9 +387,10 @@ const photos=[
   ...[1,2,3,4,'4.1'].map(i=>['Bed1.'+i+'.jpeg','Bedroom 1 · Construction view '+i]),
   ['b.jpeg','Bedroom 1 · Desk and shelving'],
   ...[1,2,3].map(i=>['Bed2.'+i+'.jpeg','Bedroom 2 · Construction view '+i]),
-  ['Z.jpeg','Stone sample']
+  ['Z.jpeg','Ground floor · Granite tile texture']
 ]
 function photoURL(key){
+  if(key==='compound-design-concept.png')return diagramImage
   const file=photoFile(key)
   return images.find(([path])=>path==='../'+file)?.[1]
 }
@@ -338,7 +416,7 @@ document.addEventListener('keydown',e=>{
     if(e.key==='ArrowRight')reference(index+1)
     if(e.key==='ArrowLeft')reference(index-1)
   }
-  if(e.key==='Escape')menu(false)
+  if(e.key==='Escape'){menu(false);extrasMenu(false)}
   if(e.target.matches('input,select')||$('dialog[open]'))return
   if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
     e.preventDefault();$(e.shiftKey||e.key==='y'?'#redo':'#undo').click()

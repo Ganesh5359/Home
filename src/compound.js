@@ -1,12 +1,14 @@
 import * as T from 'three'
 import {randomSource} from './geometry.js'
+import {front} from './facade.js'
 
 // Site dimensions are estimates from the three overlapping terrace panoramas.
 // The house sits near the high rear corner. +Z faces the road.
 export const plot={west:-26.4,east:7.51,rear:-7.37,road:24.2}
-export const gates={drive:[-24.5,-20.3],walk:[-4.42,-3.18]}
+// One centreline runs from the porch steps to the pedestrian gate at the road.
+export const gates={drive:[-24.5,-20.3],walk:[front.gate-.69,front.gate+.69]}
 
-function groundMap(paved){
+export function groundMap(paved){
   if(typeof document==='undefined')return null
   const canvas=document.createElement('canvas'),rand=randomSource(298)
   canvas.width=canvas.height=512
@@ -73,9 +75,8 @@ export function compound(k,house){
     b(brown,x,.807,road,.096,1.55,.1)
     b(metal,x,1.6,road,.115,.047,.115)
   }
-  b(brown,c+1.83,.79,road-.19,4.18,1.43,.055)
-  for(let i=0;i<=12;i++)b(brown,c-.26+i*.348,.79,road-.23,.034,1.42,.042,.7)
-  for(const y of [.10,.78,1.48])b(brown,c+1.83,y,road-.225,4.18,.045,.05)
+  b(brown,c+1.57,1.628,road-.15,3.14,.058,.063)
+  b(brown,c+3.13,.84,road-.15,.055,1.56,.063)
   for(let i=1;i<12;i++)b(brown,d+(e-d)*i/12,.78,road,.02,1.43,.024)
   for(const y of [.1,.38,.78,1.17,1.48])b(brown,(d+e)/2,y,road,e-d,.034,.042)
   // Narrow grey paver court, with a low return and a stone-lined pit outside.

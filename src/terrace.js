@@ -1,16 +1,13 @@
-import * as T from 'three'
+import {terraceFloor} from './tiles.js'
 
 // Looking from the open terrace toward +X, the stairwell is on the right (+Z).
 // The middle bay steps back twice, with a door in its left return wall.
 export function terrace(k){
-  const {box:b,add,pole,paint,fixed,marble,windowUnit,metal,bulbs}=k
+  const {box:b,pole,paint,fixed,marble,windowUnit,bulbs}=k
   const {Doors:door,'Window frames':frame,'Main walls':wall,'Roof & parapet':roof,'Trims & borders':trim}=paint
   const iron=fixed('#713c34','',{roughness:.59,metalness:.22})
   const floor=4.13,ceiling=7.395,lintel=6.34
-  const tiles=fixed('#ffffff','terrace',{roughness:.58})
-  tiles.map.wrapS=tiles.map.wrapT=T.RepeatWrapping
-  tiles.map.repeat.set(6,10)
-  b(tiles,-2.97,floor-.023,-.12,7.06,.046,9.38)
+  terraceFloor(k,floor)
   b(marble,3.08,floor-.026,.31,5.04,.052,3.72)
   // Work from wall limits so the deep window reveals and openings remain clear.
   function block(x0,x1,z0,z1,y0=floor,y1=ceiling,m=wall){
@@ -28,11 +25,11 @@ export function terrace(k){
   block(1.12,2.11,-1.75,-1.55,lintel)
   for(const x of [1.135,2.095])b(door,x,5.235,-1.64,.068,2.21,.225)
   b(door,1.615,lintel,-1.64,1.025,.084,.225)
-  // The bedroom door swings into the room, clear of the terrace opening.
-  const swing=new T.BoxGeometry(.91,2.135,.045)
-  swing.translate(.455,0,0);swing.rotateY(1.47)
-  add(swing,door,1.17,5.20,-1.73)
-  pole(metal,[1.25,5.1,-2.53],[1.36,5.1,-2.53],.029)
+  // Black stone reveal and the raised tile border below the window.
+  for(const z of [-3.34,-2.26])b('#363433',.632,5.605,z,.178,1.41,.053)
+  b('#363433',.61,4.925,-2.8,.25,.046,1.14)
+  b('#aaa9a5',.452,4.19,-3.122,.214,.121,3.136)
+  b('#c2c1bc',.448,4.256,-3.122,.221,.018,3.136)
   block(2.97,3.17,-1.55,-.15)
   block(.76,2.97,-4.52,-1.75,4.079,4.13,fixed('#716a63'))
   block(3.17,5.4,-.35,-.15)
@@ -69,7 +66,7 @@ export function terrace(k){
   b(trim,3.31,4.18,2.146,4.18,.1,.048)
   for(const x of [1.8,4.21])b(bulbs,x,7.38,1,.19,.032,.19)
   // Thin edge band below roof parapet, with a break at the top landing.
-  b(trim,2.85,7.52,-.15,6.32,.25,9.86)
+  b(trim,2.85,7.52,-.069,6.32,.25,10.022)
   b(roof,2.86,7.682,-.15,6.19,.074,9.74)
   for(const [a,c] of [[-4.85,-4.50],[-3.42,4.62]]){
     b(roof,-.18,8.105,(a+c)/2,.204,.89,c-a)
@@ -78,10 +75,11 @@ export function terrace(k){
   }
   b(roof,5.64,8.105,-.115,.2,.89,9.47)
   b(trim,5.64,8.56,-.115,.25,.054,9.51)
-  for(const z of [-4.76,4.52]){
-    b(z>0?wall:roof,2.72,8.11,z,5.64,.89,.21)
-    b(trim,2.72,8.56,z,5.64,.054,.26)
-  }
+  b(roof,2.72,8.11,-4.76,5.64,.89,.21)
+  b(trim,2.72,8.56,-4.76,5.64,.054,.26)
+  // Full front parapet returns over both side walls and meets the fascia.
+  b(wall,2.73,8.099,4.62,6.02,.914,.266)
+  b(trim,2.73,8.566,4.62,6.046,.036,.292)
   // Long flight visible from the rear. Both handrails meet the roof opening.
   const x0=-5.18,x1=-.31,base=floor,top=7.72
   for(let j=1;j<=18;j++){

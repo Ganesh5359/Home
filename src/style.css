@@ -97,6 +97,36 @@ select{appearance:none;font-weight:540;font-size:13px;padding-right:21px}
 #lighting{gap:2px}
 #garden{display:flex;gap:2px;top:var(--g);right:var(--g);border-radius:14px;padding:5px}
 #garden button{height:35px;font-size:13px}
+#extrasButton{color:var(--blue);background:#eff4ff}
+#extrasButton svg{width:14px}
+#extrasButton[aria-expanded=true] svg{transform:rotate(180deg)}
+#extras{top:calc(var(--g) + 55px);right:var(--g);padding:12px 16px 14px;
+  width:min(276px,calc(100% - 2 * var(--g)));font-size:13px;z-index:2;
+  max-height:calc(100% - 82px);overflow:auto;scrollbar-width:thin}
+.extrasHead,#extras label{display:flex;align-items:center;justify-content:space-between}
+#closeExtras{height:30px;width:30px;margin-right:-7px}
+#designs{margin:7px 0}
+#designs button{font-size:12px;height:30px}
+#extras label{min-height:32px;cursor:pointer}
+#extras h3{border-top:1px solid var(--line);margin:8px 0 4px;padding-top:12px;font-size:13px}
+#extras input{appearance:none;flex:none;cursor:pointer;width:32px;height:19px;background:#c4cad4;border-radius:14px;margin:0}
+#extras input:checked{background:var(--blue)}
+#extras input::before{content:'';display:block;width:15px;height:15px;border-radius:50%;background:white;margin:2px;box-shadow:0 1px 3px #20314a36}
+#extras input:checked::before{transform:translateX(13px)}
+main.inside #extras{display:none}
+@media(min-width:811px){
+  main.closed #extras{top:calc(var(--g) + 111px);max-height:calc(100% - 150px)}
+}
+@media(max-width:1160px){
+  main:not(.inside) #lighting button:not([aria-pressed=true]) span{display:none}
+}
+@media(max-width:890px){
+  main:not(.inside) #lighting button span{display:none}
+}
+@media(max-width:420px){
+  #garden button svg{display:none}
+  main:not(.inside) #lighting button{padding:0 6px}
+}
 #planting[aria-pressed=true]{color:#26643d;background:#e8f5eb}
 #aerial svg{width:14px}
 #beds{top:calc(var(--g) + 57px);right:var(--g);padding:17px;width:213px;font-size:13px;line-height:1.5}
@@ -119,13 +149,14 @@ main.inside #garden,main.inside #beds{display:none}
 #reverse svg:last-child{position:static;width:19px}
 #rooms select{font-size:14px}
 #views{display:flex;align-items:center;top:calc(var(--g) + 60px);left:calc(var(--g) + 255px);border-radius:14px;padding:5px 5px 5px 12px;gap:10px}
-#view{text-align:left;font-size:14px}
+#view{text-align:left;font-size:14px;width:176px}
+#tip{white-space:nowrap}
 main:not(.inside) #views{top:calc(var(--g) + 57px);left:var(--g)}
-main:not(.inside) #view{width:155px}
+main:not(.inside) #view{width:176px}
 main:not(.inside) #beds{z-index:1}
 @media(max-width:810px){
   main:not(.inside) #views{top:calc(var(--g) + 48px)}
-  main:not(.inside) #view{width:min(143px,41vw)}
+  main:not(.inside) #view{width:min(158px,47vw)}
 }
 #compare{color:var(--blue);background:#eff4ff;height:34px;font-size:13px}
 #match{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#151920}
@@ -135,7 +166,7 @@ main:not(.inside) #beds{z-index:1}
 #angles input{flex:1;accent-color:var(--blue);cursor:pointer}
 #angles output{width:36px;text-align:right}
 @media(max-width:1060px){#views{top:calc(var(--g) + 115px);left:var(--g)}}
-@media(max-width:810px){#views{top:60px;left:12px;padding:2px 3px 2px 10px;gap:5px}#view{font-size:12px;width:122px}}
+@media(max-width:810px){#views{top:60px;left:12px;padding:2px 3px 2px 10px;gap:5px}#view{font-size:12px;width:min(158px,47vw)}}
 #tools,#refs{bottom:var(--g)}
 #tools{left:50%;transform:translateX(-50%)}
 #tools button{height:37px;padding:0 12px}

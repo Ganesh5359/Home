@@ -4,15 +4,16 @@ import * as T from 'three'
 // Dimensions here share the unscaled elevation grid with the stairwell.
 export const front={gate:-2.55,column:.48,window:2.73,opening:1.48}
 
-export function facade(k,granite,stone){
+export function facade(k,granite){
   const {box:b,paint,metal,bulbs,add,shade,pole}=k
   const {'Main walls':wall,'Trims & borders':trim,'Facade accents':accent,
-    'Boundary & pillars':boundary,Doors:door}=paint
+    'Boundary & pillars':boundary}=paint
   const {gate,column,window}=front
-  // The gate leaves fold inward alongside the porch. The stone treads widen at the foot.
+  const riser=k.fixed('#959397','step',{roughness:.53})
+  // The moving leaves are fitted in gates.js. Stone treads widen at the foot.
   for(let i=0;i<5;i++){
     const h=.136*(i+1),z=5.76-i*.256
-    b(stone,gate,.036+h/2,z,2.11-.02*i,h,.256)
+    b(riser,gate,.036+h/2,z,2.11-.02*i,h,.256)
     b(granite,gate,h+.034,z,2.15-.02*i,.037,.274)
   }
   b(granite,gate,.714,4.566,1.64,.035,.36)
@@ -20,15 +21,6 @@ export function facade(k,granite,stone){
     const post=gate+s*.842
     b(boundary,post,1.118,4.444,.304,2.166,.344)
     b(trim,post,2.22,4.444,.332,.056,.365)
-    const angle=s*.4
-    function leaf(m,y,along,w,h,d){
-      const piece=new T.BoxGeometry(w,h,d)
-      piece.translate(0,0,-along)
-      piece.rotateY(angle)
-      add(piece,m,gate+s*.663,y,4.456,.62)
-    }
-    for(let i=0;i<8;i++)leaf(door,1.427,i*.077,.042,1.375,.045)
-    for(const y of [.757,1.425,2.097])leaf(metal,y,.268,.056,.038,.59)
     for(const y of [.92,1.91])b(metal,gate+s*.685,y,4.444,.061,.122,.062)
   }
   for(const [l,r] of [[-6.53,gate-.99],[gate+.99,column]]){
@@ -38,7 +30,9 @@ export function facade(k,granite,stone){
   for(const [x,y] of [[-4.94,1.76],[-.93,1.76],[-6.18,.51],[.01,.51]]){
     for(const offset of [-.17,.17])b(accent,x+offset,y,4.629,.183,.178,.078)
   }
-  b(trim,-4.18,1.962,4.454,.356,3.852,.382)
+  b(trim,-4.18,2.074,4.454,.356,4.078,.382)
+  b(trim,-3.042,3.789,4.458,7.084,.151,.312)
+  b(trim,-3.042,4.119,4.631,7.076,.137,.105)
   // Solid corner return, two raised panels, and the thin band wrapping the eaves.
   b(wall,-3.04,4.278,4.48,7.06,.347,.215)
   for(const [x,w,h] of [[-6.37,.39,1.04],[-4.15,1.45,1.03],[-1.43,1.31,1.04]]){
@@ -47,12 +41,17 @@ export function facade(k,granite,stone){
   }
   for(const x of [-1.1,-.919])for(const y of [4.48,4.66])b(accent,x,y,4.645,.149,.145,.068)
   for(const x of [-1.65,-1.424,-1.198])b(accent,x,5.025,4.644,.11,.26,.079)
-  for(const s of [-1,1]){
-    const petal=new T.TorusGeometry(.241,.023,8,16,1.28)
-    petal.rotateZ(s<0?3.45:4.71)
-    add(petal,accent,-4.15+s*.099,4.739,4.655)
+  // Three solid, tapered leaves stand slightly proud of the parapet.
+  for(const s of [-1,0,1]){
+    const shape=new T.Shape()
+    shape.moveTo(0,0)
+    shape.bezierCurveTo(-.109,.074,-.076,.209,0,.268)
+    shape.bezierCurveTo(.083,.165,.091,.083,0,0)
+    const leaf=new T.ExtrudeGeometry(shape,{depth:.035,bevelThickness:.006,bevelSize:.005,bevelSegments:2})
+    leaf.setIndex(Array.from({length:leaf.attributes.position.count},(_,i)=>i))
+    leaf.rotateZ(-s*1.09)
+    add(leaf,accent,-4.15+s*.084,s?4.558:4.733,4.614)
   }
-  pole(accent,[-4.15,4.74,4.655],[-4.15,4.9,4.655],.017,.072)
   b(metal,-.85,4.92,4.658,.059,.1,.057)
   b(bulbs,-.85,4.855,4.673,.069,.039,.068)
   // Continuous scored strip beside the open stair windows.
@@ -66,7 +65,7 @@ export function facade(k,granite,stone){
   b(accent,4.563,4.047,4.43,.154,3.97,.152)
   for(const y of [2.476,5.66])b(accent,2.694,y,4.43,.155,.741,.152)
   for(const x of [2.423,3.237])b(trim,x,7.15,4.437,.681,.463,.15)
-  b(trim,2.832,7.067,4.503,.178,.634,.146)
+  b(trim,2.832,7.103,4.475,.156,.582,.104)
   for(const x of [3.68,5.13])b(metal,x,6.816,4.398,.168,.177,.073)
   // Open masonry trough and drain in front of the stair tower.
   b(granite,2.914,.112,4.925,1.915,.13,.704)

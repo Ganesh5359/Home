@@ -12,30 +12,6 @@ function texture(kind){
     const g=ctx.createRadialGradient(256,256,0,256,256,256)
     ;[1,.91,.7,.37,.13,.025,0].forEach((v,i)=>g.addColorStop(i/6,'rgba(26,21,15,'+v+')'))
     ctx.fillStyle=g;ctx.fillRect(0,0,w,w)
-  }else if(kind==='terrace'){
-    // Four alternating stone tiles per repeat. Adjacent polygons share grout lines.
-    const jitter=randomSource(12)
-    const rows=Array.from({length:7},(_,j)=>Array.from({length:7},(_,i)=>[
-      (i-1)*64+jitter()*19,(j-1)*62+jitter()*20+(i%2)*32
-    ]))
-    for(let i=0;i<2;i++)for(let j=0;j<2;j++){
-      ctx.save()
-      ctx.translate(i*256,j*256)
-      ctx.beginPath();ctx.rect(0,0,256,256);ctx.clip()
-      const dark=(i+j)%2===0
-      ctx.fillStyle=dark?'#a4a6a6':'#d1d2d0';ctx.fillRect(0,0,256,256)
-      ctx.strokeStyle=dark?'#dadbd9':'#979894';ctx.lineWidth=2.2
-      for(let y=0;y<rows.length;y++){
-        ctx.beginPath()
-        rows[y].forEach(p=>ctx.lineTo(...p))
-        if(y>0)for(let x=y%2;x<rows[y].length;x+=2){
-          ctx.moveTo(...rows[y][x]);ctx.lineTo(...rows[y-1][x])
-        }
-        ctx.stroke()
-      }
-      ctx.strokeStyle='#babbb9';ctx.strokeRect(0,0,256,256)
-      ctx.restore()
-    }
   }else{
     const img=ctx.createImageData(w,w)
     for(let x=0;x<w;x++){
@@ -47,6 +23,18 @@ function texture(kind){
         if(kind==='marble'){
           const wave=x+y*.71+26*Math.sin(y/35+x/52)+6*Math.sin(x/4+y/9)+random()*5
           value-=10*Math.sin(wave*.04)+Math.pow(Math.cos(wave*.025),70)*43
+        }
+        if(kind==='porcelain'){
+          const v=x-.68*y+12*Math.sin(.031*y+.008*x)+4*Math.sin(.098*y)+random()*3
+          const vein=(at,w)=>Math.exp(-((v-at)**2)/(w*w))
+          value=246-random()*7+4*Math.sin(v*.025)
+          for(const n of [-170,16,344]){
+            value-=vein(n,37)*13+vein(n,7)*22+vein(n,1.8)*38+vein(n+19,2)*17
+          }
+        }
+        if(kind==='step'){
+          const fleck=random()
+          value=172+grain+random()*45+(fleck>.91?44:fleck<.1?-67:0)
         }
         if(kind==='glass') value=230-120*y/w+Math.sin(x*.06)*6
         img.data[i]=img.data[i+1]=img.data[i+2]=value;img.data[i+3]=255
@@ -75,7 +63,7 @@ export function kit(indoor=false){
   const metal=fixed('#28292b','',{metalness:.36,roughness:.43})
   const wood=fixed('#ae7144','wood')
   const marble=fixed('#e3dfd6','marble',{roughness:.38})
-  const glass=fixed(indoor?'#dbebef':'#526677','glass',{roughness:.19,metalness:.23})
+  const glass=fixed(indoor?'#dbebef':'#526677','glass',{roughness:indoor?.62:.32,metalness:indoor?.02:.16})
   const bulbs=fixed('#fff3d3','',{emissive:'#fff3d3',emissiveIntensity:.18})
   function add(geo,m,x,y,z,tint=1,ao=false){
     if(typeof m==='string')m=fixed(m)
@@ -142,7 +130,7 @@ export function kit(indoor=false){
     return {group,paint,glass,bulbs,blocks:solids}
   }
   // The reference grilles have a second frame and three outlined rectangles.
-  function windowUnit(frame,x,y,z,w,h,side=0,grille=metal,mirror=false){
+  function windowUnit(frame,x,y,z,w,h,side=0,grille=metal,mirror=false,open=false){
     const put=(m,u,v,t,a,b,c)=>Math.abs(side)===1?box(m,x+side*t,y+v,z+(mirror?-u:u),c,b,a):box(m,x+u,y+v,z+(side===-2?-t:t),a,b,c)
     function rect(m,u,v,t,a,b,c,deep){
       for(const k of [-1,1]){
@@ -150,13 +138,16 @@ export function kit(indoor=false){
         put(m,u,v+k*(b-c)/2,t,a-c*2,c,deep)
       }
     }
-    put(glass,0,0,.018,w,h,.035)
-    rect(frame,0,0,.055,w+.04,h+.04,.078,.115)
+    if(!open)put(glass,0,0,.018,w,h,.035)
+    rect(frame,0,0,.055,w+.04,h+.04,open?.041:.062,.115)
     if(w>.76){
-      rect(grille,.06*w,0,.088,w*.59,h*.81,.025,.026)
-      for(let i=-1;i<2;i++)rect(grille,.167*w,i*h*.178,.11,w*.27,h*.106,.022,.022)
-      for(let i=-5;i<=5;i++)put(grille,0,i*h*.075,.075,w-.1,.012,.015)
-      for(const u of [-.37,-.31,-.017])put(grille,u*w,0,.08,.014,h-.1,.018)
+      // Welded steel: the horizontal rails terminate at the inner frame.
+      const flip=side===-2?-1:1
+      rect(grille,.06*w*flip,0,.088,w*.59,h*.81,.026,.026)
+      for(let i=0;i<3;i++)rect(grille,.173*w*flip,(-.281+i*.185)*h,.10,w*.246,h*.102,.023,.022)
+      for(let i=0;i<=9;i++)put(grille,.06*w*flip,(i*.09-.405)*h,.082,w*.59,.014,.018)
+      for(const u of [-.405,-.32,-.235,-.146,.412])put(grille,u*w*flip,0,.084,.019,h-.056,.022)
+      for(const u of [-.04,.256])put(grille,u*w*flip,0,.084,.014,h-.056,.018)
     }else for(let i=-1;i<2;i++)put(grille,i*w*.22,0,.075,.017,h-.1,.02)
   }
   return {group,box,add,metal,marble,wood,bulbs,glass,fixed,shade,surface,finish,windowUnit,pole,paint}

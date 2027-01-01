@@ -2,7 +2,9 @@ import { build } from 'vite'
 import { mkdir, writeFile } from 'node:fs/promises'
 
 // Produce a single portable file. The reference photographs stay on this device.
+const publicSite=process.argv.includes('--public') || process.env.VERCEL==='1'
 const result = await build({
+  mode: publicSite?'public':'production',
   configFile: false,
   base: './',
   build: {
@@ -24,6 +26,10 @@ const output = template.source
 if (!output.includes(js.code.slice(0,100)) || !output.includes('data:font/woff2')) {
   throw Error('Unable to inline the application or font')
 }
-await mkdir('dist',{recursive:true})
-await writeFile('dist/index.html',output)
-console.log('Built dist/index.html ('+Math.ceil(Buffer.byteLength(output)/1024)+' KB)')
+const dir=publicSite?'dist/site':'dist'
+if(publicSite && ((output.match(/data:image\/jpeg;base64,/g)||[]).length!==3 || output.includes('data:image/png;base64,'))){
+  throw Error('Unexpected image assets in public build')
+}
+await mkdir(dir,{recursive:true})
+await writeFile(dir+'/index.html',output)
+console.log('Built '+dir+'/index.html ('+Math.ceil(Buffer.byteLength(output)/1024)+' KB)')

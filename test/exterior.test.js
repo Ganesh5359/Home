@@ -37,6 +37,22 @@ test('Roof landing has a break in the parapet aligned with the stair flight',()=
   assert.ok(across(-4.87).point.x>5)
   assert.ok(across(-3.96).point.x<0)
 })
+test('The paired fins and recessed front panel meet a projecting ledge',()=>{
+  const face=(x,y)=>first([x,y,9],[0,0,-1]).point.z
+  for(const x of [1.08,1.43,2.124,3.54]){
+    assert.ok(face(x,8.72)>face(.82,8.3))
+    assert.ok(face(x,7.52)>face(x,8.72))
+  }
+  assert.ok(face(3.12,8.152)>face(3.12,8.207))
+  assert.ok(face(3.12,8.152)<face(3.54,8.152))
+  assert.equal(face(2.53,8.152),face(2.53,8.207))
+})
+test('Rear elevation keeps the left window and a blank right bay under its shade',()=>{
+  const rear=(x,y)=>first([x,y,-9],[0,0,1]).object.material
+  assert.notEqual(rear(1.78,2.24),house.paint['Main walls'])
+  for(const x of [-3.5,-3.13,-2.73])assert.equal(rear(x,2.24),house.paint['Main walls'])
+  assert.equal(rear(-3.13,3.02),house.paint['Trims & borders'])
+})
 test('The front gate opens to the door and the tower accents can be painted separately',()=>{
   const front=x=>first([x,1.44,9],[0,0,-1])
   assert.equal(front(-2.69).object.material,house.paint.Doors)

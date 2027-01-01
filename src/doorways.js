@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {openings,rooms,passage} from './layout.js'
+import {upperLanding,veranda} from './porches.js'
 
 // Side ±1 runs along Z. Side ±2 runs along X.
 export function wallsAndDoors(k,name,H,{wall,accent,door,trim,floor}){
@@ -24,11 +25,25 @@ export function wallsAndDoors(k,name,H,{wall,accent,door,trim,floor}){
       at(paint,(l+r)/2,H/2,-.03,r-l,H,.06)
       at(trim,(l+r)/2,.047,.012,r-l,.094,.024)
     }
+    const cuts=holes.filter(o=>o.side===side)
+    if(hall&&side===2)cuts.push({kind:'window',u:-1.45,width:1.18,h:1.42})
+    if(hall&&side===1)cuts.push({kind:'window',u:-1.03,width:1.28,h:1.4})
+    if(up&&side===2)cuts.push({kind:'window',u:.12,width:1.36,h:1.38})
     let start=-span
-    for(const op of holes.filter(o=>o.side===side).sort((a,b)=>a.u-b.u)){
+    for(const op of cuts.sort((a,b)=>a.u-b.u)){
       const {width:width,u,kind,hinge,degrees}=op
       const l=u-width/2,r=u+width/2
       solid(start,l);start=r
+      if(kind==='window'){
+        const sill=1.52-op.h/2,head=sill+op.h
+        at(paint,u,sill/2,-.03,width,sill,.06)
+        at(paint,u,(H+head)/2,-.03,width,H-head,.06)
+        at(trim,u,.047,.012,width,.094,.024)
+        at(dark,u,sill,.038,width+.104,.045,.233)
+        for(const s of [-1,1])at(paint,u+s*width/2,1.52,.015,.037,op.h,.17)
+        k.windowUnit(metal,vertical?edge+.033:u,1.52,vertical?u:edge+.033,width,op.h,-side,up?'#673c32':metal,!vertical,true)
+        continue
+      }
       const height=kind==='pass'||kind==='bath'?2.22:clear+.06
       at(paint,u,(H+height)/2,-.03,width,H-height,.06)
       if(kind==='pass')continue
@@ -90,8 +105,12 @@ export function wallsAndDoors(k,name,H,{wall,accent,door,trim,floor}){
     box(floor,mid,-.02,cz,right-left+.24,.04,len)
     box(wall,mid,1.58,back-.06,right-left,3.16,.12)
     box(trim,mid,.047,back+.012,right-left,.094,.024)
-    box(wall,mid,2.39,cz,right-left,.34,len)
+    // Full ceiling over the two bedroom entries, with a recessed light.
+    box(k.paint.Ceiling,mid,H+.05,cz,right-left,.1,len)
+    k.pole(metal,[mid,H,cz],[mid,H-.014,cz],.057)
+    k.pole(k.bulbs,[mid,H-.014,cz],[mid,H-.018,cz],.04)
     for(const X of [left-.03,right+.03]){
+      box(wall,X,(H+2.22)/2,cz,.06,H-2.22,len)
       for(const [lo,hi] of [[back,entry-.47],[entry+.47,-d/2]]){
         box(wall,X,1.11,(lo+hi)/2,.06,2.22,hi-lo)
       }
@@ -106,29 +125,7 @@ export function wallsAndDoors(k,name,H,{wall,accent,door,trim,floor}){
     box('#f5f2ec',w/2-.017,2.66,-1.05,.038,.42,.76)
     box(metal,w/2-.04,2.66,-1.05,.01,.42,.008)
     for(const s of [-1,1])box(metal,w/2-.04,2.61,-1.05+s*.055,.038,.123,.014)
-    // Bright covered landing visible through the open bedroom door.
-    box(floor,w/2+2,-.031,1.46,4,.06,3.14)
-    box(wall,w/2+3.95,1.58,1.46,.1,3.16,3.14)
-    box(wall,w/2+2,1.58,-.13,4,3.16,.11)
-    box(wall,w/2+2,3.18,1.46,4,.08,3.14)
-    for(let i=0;i<9;i++)box(metal,w/2+3.38,1.07,1.65+i*.135,.023,2.14,.022)
+    upperLanding(k,w/2,floor)
   }
   return leaves
-}
-
-function veranda({box:b,metal,wood,fixed}){
-  const concrete=fixed('#e3e3df','plaster'),paving=fixed('#b4b1a9','marble')
-  b(paving,1,-.075,2,10,.14,10)
-  for(const i of [-1,1]){
-    b(concrete,.16+i*1.89,.55,3.73,2.38,1.1,.18)
-    b(concrete,4.24,.55,.84+i*1.88,.19,1.1,2.35)
-    b(concrete,.16+i*.706,.66,3.73,.18,1.32,.25)
-    b(concrete,4.24,.66,.84+i*.70,.24,1.32,.18)
-    for(let j=0;j<5;j++)b(wood,4.24+j*.084,.55,.84+i*.64,.071,1.1,.058)
-    b(metal,4.45,1,.84+i*.64,.43,.035,.035)
-  }
-  b('#b5b1a9',0,.55,6.28,14,1.1,.19)
-  b('#b5b1a9',6.83,.55,0,.19,1.1,14)
-  b(concrete,3.44,1.52,3.67,.26,3.04,.26)
-  b(concrete,1,3.19,1,6.66,.1,5.68)
 }

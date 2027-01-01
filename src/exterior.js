@@ -1,18 +1,20 @@
 import * as T from 'three'
 import {kit,randomSource} from './geometry.js'
 import {facade} from './facade.js'
-import {compound} from './compound.js'
+import {compound,gates} from './compound.js'
+import {attachExtras} from './extras.js'
+import {fitGates} from './gates.js'
 import {stairwell,depthScale} from './stairs.js'
 import {terrace} from './terrace.js'
 import {entryDoors,rooms} from './layout.js'
 
 export function exterior(){
-  const k=kit(),{box:b,fixed,surface,shade,metal,wood,marble,bulbs,windowUnit,pole}=k
+  const k=kit(),{box:b,fixed,surface,shade,metal,bulbs,windowUnit,pole}=k
   const site=kit()
   const wall=surface('Main walls'),trim=surface('Trims & borders'),door=surface('Doors','wood'),
     frame=surface('Window frames'),roof=surface('Roof & parapet'),fence=surface('Boundary & pillars')
   surface('Facade accents')
-  const granite=fixed('#333238','marble'), stone=fixed('#c7c3b9','marble'),dark='#47413b'
+  const granite=fixed('#43434a','step',{roughness:.48}),stone=fixed('#c7c3b9','marble'),dark='#47413b'
   const rand=randomSource()
   compound(site,k)
   b(stone,-.42,.36,-.12,12.16,.65,9.44)
@@ -26,12 +28,15 @@ export function exterior(){
     b(granite,-7.61+i*.32,.076+step,.21,.346,.038,1.28)
   }
   function entrance(x,y,z,side=false){
-    const put=(m,u,v,t,w,h,d)=>side?b(m,x-t,y+v,z+u,d,h,w):b(m,x+u,y+v,z+t,w,h,d)
+    const put=(m,u,v,t,w,h,d,tint=1)=>side?b(m,x-t,y+v,z+u,d,h,w,tint):b(m,x+u,y+v,z+t,w,h,d,tint)
     put(dark,0,1.2,.064,1.47,2.4,.17)
-    put(door,0,1.14,.16,1.27,2.28,.07)
+    put(door,0,1.14,.16,1.27,2.28,.07,.83)
+    for(const s of [-1,1])put(door,s*.652,1.158,.181,.072,2.316,.092)
+    put(door,0,2.31,.181,1.38,.073,.092)
     for(let i=0;i<9;i++)put(door,0,.13+i*.25,.202,1.245,.243,.017,.94+.05*rand())
     put(door,-.41,1.147,.22,.18,2.27,.025,.76)
-    put(metal,.44,1.16,.25,.04,.61,.062)
+    put(metal,.44,1.16,.247,.036,.51,.054)
+    for(const h of [.941,1.38])put(metal,.44,h,.225,.044,.044,.066)
     put(granite,0,.025,.17,1.6,.05,.4)
   }
   // The hall's +Z wall faces the side drive in the exterior coordinate system.
@@ -40,23 +45,31 @@ export function exterior(){
   const northX=-4.44+hallDepth/2-entryDoors[1].u
   entrance(northX,.73,2.32)
   entrance(-4.47,.73,frontZ,true)
-  for(let i=0;i<6;i++)for(let j=0;j<3;j++){
-    let x=-4.02+i*.98
-    if(Math.abs(x-northX)>.85 || j===2)b(marble,x,1.265+1.06*j,2.31,.97,1.052,.05,.94+rand()*.06)
+  const porcelain=fixed('#e4e3df','porcelain',{roughness:.29})
+  // The cladding wraps the door jambs and continues across the veranda soffit.
+  for(let i=0;i<5;i++){
+    const x=-3.95+i*.984
+    for(let j=0;j<4;j++){
+      b(porcelain,x,1.12+.776*j,2.296,.98,.772,.036,.92+rand()*.08)
+      b(porcelain,x,3.825,2.55+.482*j,.98,.021,.478,.96)
+    }
   }
+  for(const x of [northX-.723,northX+.723])b(granite,x,1.907,2.39,.044,2.354,.158)
+  b(granite,-1.18,1.588,2.41,1.244,.052,.179)
+  b(metal,-2.056,2.24,2.33,.152,.097,.035)
   windowUnit(frame,-1.18,2.256,2.35,1.15,1.318)
   windowUnit(frame,2.72,2.196,2.29,1.1,1.28)
   stairwell(k)
-  facade(k,granite,stone)
+  facade(k,granite)
   // Side and rear windows with projecting concrete hoods
   for(const [z,y,w] of [[-1.51,2.27,1.18],[-3.94,2.33,.85]]){
     windowUnit(frame,-4.45,y,z,w,1.42,-1)
     b(trim,-4.72,y+.85,z,.64,.1,w+.37)
   }
-  for(const [x,w] of [[-3.13,1.48],[1.78,1.28]]){
-    windowUnit(frame,x,2.24,-4.73,w,1.33,-2)
-    b(trim,x,3.02,-4.95,w+.4,.109,.58)
-  }
+  // Looking from the back, +X is on the left. The shade under the
+  // stairs on the right is over solid plaster, not a second window.
+  windowUnit(frame,1.78,2.24,-4.73,1.28,1.33,-2)
+  for(const x of [1.78,-3.13])b(trim,x,3.02,-4.95,1.68,.109,.58)
   windowUnit(frame,5.61,2.28,-2.13,1.16,1.36,1)
   b(trim,5.83,3.05,-2.13,.6,.113,1.53)
   for(const y of [2.88,3.55,6.25])b(metal,5.61,y,-.92,.04,.32,.34)
@@ -75,19 +88,35 @@ export function exterior(){
   b(trim,-2.55,4.164,-4.88,8.16,.126,.135)
   b(trim,-6.60,4.164,-.124,.12,.126,9.54)
   terrace(k)
-  for(const x of [2,2.39])b(trim,x,8.25,4.66,.16,1.23,.16)
-  b(trim,3.66,8.22,4.66,1.33,1.22,.19)
-  for(let j=0;j<7;j++)b(roof,3.66,7.86+j*.123,4.765,.98,.069,.038,.76)
+  // Two narrow fins, then a stepped rectangular frame. The louvres occupy
+  // only the right-hand portion of the inset in the angled front photograph.
+  for(const x of [1.08,1.43])b(trim,x,8.256,4.724,.18,1.222,.292)
+  const panel=2.832
+  b(trim,panel,8.218,4.73,1.56,1.146,.143,.72)
+  for(const x of [panel-.708,panel+.708])b(trim,x,8.222,4.811,.144,1.154,.176)
+  b(trim,panel,8.73,4.811,1.272,.138,.176)
+  b(trim,panel-.348,8.094,4.822,.576,.898,.082)
+  for(let j=0;j<8;j++){
+    const blade=new T.BoxGeometry(.696,.082,.055).rotateX(.18)
+    k.add(blade,trim,panel+.288,7.708+j*.111,4.827)
+  }
+  // Narrow conduit returns over the top at the terrace end.
+  pole(trim,[.52,7.65,4.773],[.52,8.48,4.773],.017)
+  pole(trim,[.52,8.48,4.773],[.58,8.54,4.773],.017)
+  // Small dark relief to the right of the panel.
+  const relief=fixed('#373537','',{roughness:.58})
+  const badge=4.035
+  k.add(new T.SphereGeometry(.164,18,12).scale(1,1.22,.36),relief,badge,8.128,4.784)
+  b(relief,badge,8.09,4.81,.308,.064,.064)
+  b('#9e978a',badge,8.064,4.846,.113,.025,.017)
+  for(let j=-2;j<=2;j++)pole(relief,[badge+j*.055,8.216,4.79],[badge+j*.066,8.39-.016*Math.abs(j),4.79],.04,.015)
+  for(const s of [-1,1]){
+    k.add(new T.TorusGeometry(.037,.013,6,12),relief,badge+s*.154,8.126,4.792)
+    k.add(new T.SphereGeometry(.017,10,8),stone,badge+s*.062,8.154,4.84)
+    pole(relief,[badge+s*.122,8.207,4.824],[badge+s*.018,8.178,4.846],.025,.014)
+  }
   // The front corner cantilevers beyond the single porch pillar.
   b(trim,-6.4,2.24,-4.63,.32,3.2,.34)
-  function slats(x,y,z,w,h,side=false){
-    const count=Math.floor(w/.127)
-    for(let i=0;i<count;i++){
-      let t=w*((i+.5)/count-.5)
-      b(wood,x+(side?0:t),y,z+(side?t:0),side?.09:.088,h,side?.088:.09,.74+rand()*.24)
-    }
-    for(const a of [-1,1])b(metal,x,y+a*h*.44,z,side?.065:w,.04,side?w:.065)
-  }
   function run(x,z,w,d,h=1.63){
     b(fence,x,h/2+.04,z,w,h,d)
     b(trim,x,h+.07,z,w+.045,.074,d+.045)
@@ -95,7 +124,6 @@ export function exterior(){
   }
   run(-6.4,2.73,.25,3.35,1.69)
   run(-6.4,-2.64,.25,4.0,1.69)
-  slats(-6.4,1.31,.21,1.66,1.15,true)
   for(const z of [-.69,1.10]){
     b(fence,-6.4,1.01,z,.36,1.95,.28)
     b(trim,-6.4,2,z,.42,.073,.34)
@@ -117,6 +145,8 @@ export function exterior(){
   const lot=site.finish()
   house.group.add(lot.group)
   house.blocks.push(...lot.blocks)
+  attachExtras(house)
+  fitGates(house)
   const landscape=kit()
   garden(landscape)
   house.garden=landscape.finish().group
@@ -165,13 +195,15 @@ function garden({group,box:b,shade,pole,fixed}){
   }
   // Coordinates correspond to the garden plan in the exterior controls.
   bed(-25.74,8.23,.94,29.18,'screen')
-  bed(-18.64,-6.72,13.14,.85,'screen')
-  bed(6.88,8.09,.84,29.25,'screen')
-  bed(-12.24,22.93,14.37,1.45,'bloom')
-  bed(1.36,22.93,7.72,1.45,'bloom')
-  bed(-14.56,-5.74,3.54,.65,'herbs')
-  for(const x of [-25.69,6.95])for(const z of [-4.58,3.45,12.36,20.6])tree(x,z,3.05+rand()*1.3)
-  for(const [x,y,z] of [[-6.86,.04,4.32],[-2.89,.04,6.04],[.25,.04,6.04]]){
+  bed(-20.8,-6.72,8.82,.85,'screen')
+  bed(7.01,15.86,.62,14.08,'screen')
+  const [left,right]=gates.walk
+  for(const [start,end] of [[-19.425,left-.62],[right+.62,5.22]])
+    bed((start+end)/2,22.93,end-start,1.45,'bloom')
+  bed(-18.18,-5.85,3.54,.52,'herbs')
+  for(const z of [-4.58,1.45,12.36,20.6])tree(-25.69,z,3.05+rand()*1.3)
+  for(const z of [13.9,20.6])tree(7.04,z,3.05+rand()*1.3)
+  for(const [x,y,z] of [[-6.96,.084,4.32],[-4.35,.036,6.04],[.25,.036,6.04]]){
     pole('#ab6950',[x,y,z],[x,y+.42,z],.16,.235)
     pole('#d99e78',[x,y+.39,z],[x,y+.448,z],.242)
     tuft(x,y+.71,z,.32,.47,182,1.1)
