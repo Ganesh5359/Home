@@ -1,6 +1,6 @@
 import {createElement, House,Armchair, Pencil,Undo2,Redo2,RotateCcw,Download,ChevronDown,Image,FileJson,Sun,Sunset,Moon,DoorOpen,PaintRoller,Images,Minus,Plus,Scan,Orbit,Maximize,ChevronsRight,Pipette,X,ChevronLeft,ChevronRight,Check,SwitchCamera} from 'lucide'
 import {viewer} from './viewer.js'
-import {rooms,views as indoorViews,exteriorViews} from './layout.js'
+import {rooms,views as indoorViews,exteriorViews,photoFile} from './layout.js'
 const views={Exterior:exteriorViews,...indoorViews}
 const icons={House,Armchair,Pencil,Undo2,Redo2,RotateCcw,Download,ChevronDown,Image,FileJson,Sun,Sunset,Moon,DoorOpen,PaintRoller,Images,Minus,Plus,Scan,Orbit,Maximize,ChevronsRight,Pipette,X,ChevronLeft,ChevronRight,SwitchCamera}
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
@@ -58,6 +58,7 @@ function chooseView(n){
   $('#aerial').setAttribute('aria-expanded',false)
   view.selectedIndex=n
   app.fit(n)
+  $('#walk').hidden=area==='Exterior'&&!app.stairs
   $('#compare').hidden=!views[area][n][1]
 }
 function setDoors(){
@@ -225,6 +226,7 @@ function plan(open){
   showPhoto(false)
   if(open){garden(true);app.overhead()}
   else app.fit(app.view)
+  $('#walk').hidden=area==='Exterior'&&!app.stairs
 }
 $('#planting').onclick=()=>{
   if(!$('#beds').hidden)plan(false)
@@ -256,7 +258,8 @@ $('#rename form').onsubmit=()=>{$('#name span').textContent=project=$('#rename i
 const images=Object.entries(import.meta.glob('../*.{jpg,jpeg}',{eager:true,query:'?url',import:'default'}))
 const photos=[
   ['28 AM (1)','Exterior · Entrances'],['29 AM','Exterior · Rear staircase'],['28 AM (2)','Exterior · Side elevation'],
-  ...exteriorViews.slice(1,4).map(([label,key])=>[key,'First floor · '+(label==='First floor'?'Terrace':label)]),
+  ...exteriorViews.filter(([,key])=>key?.includes(' PM')).map(([label,key])=>[key,label]),
+  ['4.21.41 PM (1)','Upstairs bedroom · Entry and bathroom'],
   ['26 AM','Living hall · Entry'],['26 AM (1)','Living hall · Media unit'],
   ['25 AM.jpeg','Kitchen · Counter'],['25 AM (1)','Kitchen · Overhead storage'],
   ['27 AM.jpeg','Bedroom 1 · Window seat'],['26 AM (2)','Bedroom 1 · Wardrobe and bath'],
@@ -270,8 +273,7 @@ const photos=[
   ['Z.jpeg','Stone sample']
 ]
 function photoURL(key){
-  const prefix=key.startsWith('12.')?'':/^\d/.test(key)?'11.04.':null
-  const file=(prefix===null?'':'WhatsApp Image 2027-01-01 at '+prefix)+key+(/\.jpe?g$/i.test(key)?'':'.jpeg')
+  const file=photoFile(key)
   return images.find(([path])=>path==='../'+file)?.[1]
 }
 let index=0

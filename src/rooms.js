@@ -198,7 +198,13 @@ export function interior(name){
       windowUnit(wood,.92,1.42,-z+.032,1.4,1.05)
       b(marble,.16,1.41,-z+.26,.04,1.21,.53)
     }else if(up){
+      // The new doorway photo places the barred window on the right-hand return.
+      const reveal=fixed('#313334','marble')
+      windowUnit(reveal,.12,1.52,z-.094,1.36,1.38,-2,metal)
+      b(reveal,.12,.793,z-.16,1.53,.065,.325)
+      for(const s of [-1,1])b(reveal,.12+s*.712,1.52,z-.137,.068,1.46,.27)
       b(oak,0,3.009,-z+.29,width,.284,.58)
+      cupboard(0,2.489,-z+.56,width,.755,6,light,metal,true)
       for(let i=-1;i<2;i++){
         const X=i*(width/3)
         b(light,X,1.032,-z+.29,width/3-.01,1.92,.582)

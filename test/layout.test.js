@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {rooms,views,openings} from '../src/layout.js'
+import {rooms,views,openings,photoFile} from '../src/layout.js'
 import {interior} from '../src/rooms.js'
 import {walkSpace,roomAt} from '../src/walk.js'
 import {existsSync} from 'node:fs'
@@ -21,7 +21,7 @@ test('Camera presets start in free space and use existing photographs',()=>{
       const w=name.startsWith('Up')?upstairs:space
       assert.ok(w.free(cx+x*sign,cz+z*sign),name+' · '+label)
       if(photo){
-        const file=(/^\d/.test(photo)?'WhatsApp Image 2027-01-01 at 11.04.':'')+photo+'.jpeg'
+        const file=photoFile(photo)
         assert.ok(existsSync(file),file)
       }
     }

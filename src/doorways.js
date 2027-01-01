@@ -54,6 +54,22 @@ export function wallsAndDoors(k,name,H,{wall,accent,door,trim,floor}){
         for(const Y of [.22,1.07,h-.22])part(steel,.012,Y,s*.023,.023,.081,.012)
       }
       if(up&&!kind){
+        // Five inset discs on a rounded ivory panel, on the bedroom face.
+        const disc=(mat,y,r,depth)=>{
+          const geo=new T.CylinderGeometry(r,r,.007,36)
+          geo.rotateX(Math.PI/2)
+          geo.setAttribute('color',new T.BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1),3))
+          const mesh=new T.Mesh(geo,mat)
+          mesh.position.set(L*.49,y,depth);leaf.add(mesh)
+        }
+        const ivory=fixed('#eee9df')
+        for(let i=1;i<=9;i++)part(dark,L*i/10,h/2,.021,.005,h,.003)
+        part(ivory,L*.49,1.10,.026,.22,1.24,.006)
+        for(const y of [.48,1.72])disc(ivory,y,.11,.026)
+        for(let i=0;i<5;i++){
+          disc(wood,.51+i*.292,.058,.033)
+          disc(steel,.51+i*.292,.034,.039)
+        }
         part(steel,L-.105,.83,.04,.207,.03,.041)
         part(steel,L-.056,1.97,.04,.022,.26,.022)
       }
@@ -85,10 +101,17 @@ export function wallsAndDoors(k,name,H,{wall,accent,door,trim,floor}){
   if(up){
     box(dark,w/2+1.29,1.2,-1,.08,2.6,1.66)
     box(dark,w/2+.65,0,-1,1.31,.09,1.66)
-    for(const Z of [-1.83,-.17])box(dark,w/2+.65,1.2,Z,1.32,2.55,.06)
+    for(const Z of [-1.83,-.17])box(dark,w/2+.71,1.2,Z,1.28,2.55,.06)
     box('#fffefa',w/2+.65,2.31,-1,1.3,.06,1.66)
     box('#f5f2ec',w/2-.017,2.66,-1.05,.038,.42,.76)
+    box(metal,w/2-.04,2.66,-1.05,.01,.42,.008)
     for(const s of [-1,1])box(metal,w/2-.04,2.61,-1.05+s*.055,.038,.123,.014)
+    // Bright covered landing visible through the open bedroom door.
+    box(floor,w/2+2,-.031,1.46,4,.06,3.14)
+    box(wall,w/2+3.95,1.58,1.46,.1,3.16,3.14)
+    box(wall,w/2+2,1.58,-.13,4,3.16,.11)
+    box(wall,w/2+2,3.18,1.46,4,.08,3.14)
+    for(let i=0;i<9;i++)box(metal,w/2+3.38,1.07,1.65+i*.135,.023,2.14,.022)
   }
   return leaves
 }

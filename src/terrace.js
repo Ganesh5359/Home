@@ -36,7 +36,7 @@ export function terrace(k){
   block(2.97,3.17,-1.55,-.15)
   block(.76,2.97,-4.52,-1.75,4.079,4.13,fixed('#716a63'))
   block(3.17,5.4,-.35,-.15)
-  block(5.4,5.6,-4.52,4.37)
+  block(5.4,5.6,-4.52,2.35)
   for(const z of [.33,1.69]){
     windowUnit(frame,5.396,5.56,z,.46,1.18,-1,iron)
     windowUnit(frame,5.603,5.56,z,.46,1.18,1,iron)
@@ -49,17 +49,15 @@ export function terrace(k){
   block(.56,5.4,2.17,2.35)
   block(.56,.75,2.35,2.56)
   block(.56,.75,3.59,4.37)
+  block(.75,1.56,4.19,4.37)
   block(.56,.75,2.56,3.59,lintel)
-  block(.75,5.4,4.19,4.37)
   b(trim,.26,6.41,3.075,.66,.107,1.54)
   for(const hinge of [2.56,3.59]){
-    const open=hinge>3
-    const rail=(u,y,w,h)=>b(door,.53-(open?u:0),y,hinge+(open?0:u),open?w:.035,h,open?.035:w,.78)
+    const rail=(u,y,w,h)=>b(door,.53-u,y,hinge,w,h,.035,.69)
     for(let i=0;i<=6;i++)rail(i*.084,5.235,i%6?.014:.034,2.2)
     for(const y of [4.15,4.53,5.20,5.25,5.97,6.31])rail(.252,y,.53,.028)
     rail(.45,5.235,.033,.33)
   }
-  block(.56,5.4,2.35,4.19,4.078,floor,marble)
   // Beam over the bay, skirting, drains and projecting concrete sunshades.
   block(.56,.81,-1.55,2.17,7.15,ceiling,trim)
   for(const z of [-1.65,2.26])block(-.31,.56,z-.092,z+.092,7.15,ceiling,trim)

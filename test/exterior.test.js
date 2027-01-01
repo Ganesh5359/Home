@@ -2,7 +2,9 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3} from 'three'
 import {existsSync} from 'node:fs'
-import {exteriorViews} from '../src/layout.js'
+import {exteriorViews,photoFile} from '../src/layout.js'
+import {stepOnStairs,depthScale} from '../src/stairs.js'
+import {gates,plot} from '../src/compound.js'
 import {exterior} from '../src/exterior.js'
 
 const house=exterior()
@@ -12,10 +14,9 @@ function first(origin,direction){
   return ray.intersectObject(house.group,true).find(hit=>!hit.object.material.transparent)
 }
 
-test('All exterior presets have photographs and start in open space',()=>{
+test('Exterior photo presets resolve and cameras start in open space',()=>{
   for(const [name,key,eye,target] of exteriorViews){
-    const time=key.startsWith('12.')?key:'11.04.'+key
-    assert.ok(existsSync('WhatsApp Image 2027-01-01 at '+time+'.jpeg'),key)
+    if(key)assert.ok(existsSync(photoFile(key)),key)
     assert.ok(!house.blocks.some(b=>eye.every((v,i)=>v>=b[i]&&v<=b[i+3])),name)
     const hit=first(eye,target.map((v,i)=>v-eye[i]))
     assert.ok(hit&&hit.distance>2,name)
@@ -26,7 +27,7 @@ test('The terrace looks into a deep bay with two narrow windows and a perpendicu
   assert.ok(across(-3.42).point.x<.8)
   for(const z of [.41,2.08])assert.ok(across(z).point.x>5)
   const gate=z=>first([-5,5.25,z],[1,0,0])
-  assert.equal(gate(3.4).object.material.name,'Doors')
+  assert.equal(gate(3.16).object.material.name,'Doors')
   assert.ok(gate(4.1).point.x>5)
   assert.ok(first([1.63,5.45,0],[0,0,-1]).point.z < -2.5)
   assert.ok(first([.97,5.45,0],[0,0,-1]).point.z > -2)
@@ -37,11 +38,37 @@ test('Roof landing has a break in the parapet aligned with the stair flight',()=
   assert.ok(across(-3.96).point.x<0)
 })
 test('The compound wall steps down and the garden leaves both gates open',()=>{
-  for(const x of [-11,-3.62]){
-    assert.ok(first([x,.94,13],[0,0,-1]).distance>4)
-    assert.ok(first([x,1,11],[0,-1,0]).point.y<.05)
+  for(const [a,b] of Object.values(gates)){
+    const x=(a+b)/2
+    const hit=first([x,.94,plot.road+1],[0,0,-1])
+    if(a===gates.drive[0])assert.ok(hit.distance>10)
+    else assert.ok(hit.distance<1.1&&hit.object.material!==house.paint['Boundary & pillars'])
+    assert.ok(first([x,1,plot.road-1],[0,-1,0]).point.y<.05)
   }
-  for(const x of [-6,2])assert.equal(first([x,.94,13],[0,0,-1]).object.material.name,'Boundary & pillars')
+  for(const x of [-6,2])assert.equal(first([x,.94,plot.road+1],[0,0,-1]).object.material.name,'Boundary & pillars')
   const coping=x=>first([x,3,-7.37],[0,-1,0]).point.y
-  assert.ok(coping(2)-coping(-7)>.4)
+  assert.ok(coping(2)-coping(-14)>.4)
+})
+test('The detached bathroom opens onto the paved side of the low wall',()=>{
+  const hit=first([-8.33,1.32,3],[0,0,-1])
+  assert.equal(hit.object.material.name,'Doors')
+  assert.ok(Math.abs(hit.point.z+3)<.15)
+  const down=x=>first([x,2,2.3],[0,-1,0]).point.y
+  assert.ok(down(-11.62)>down(-9)&&down(-9)>down(-12.8))
+})
+test('Walk down both flights and return without hitting ceilings or crossing a wall',()=>{
+  const p={x:.18,y:5.63,z:2.87*depthScale}
+  const route=[[4.8,p.z],[4.8,3.73*depthScale],[-1.16,3.73*depthScale]]
+  for(const [x,z] of [...route,route[1],route[0],[.18,2.87*depthScale]]){
+    const dx=(x-p.x)/60,dz=(z-p.z)/60
+    for(let i=0;i<60;i++){
+      const prev=p.y
+      stepOnStairs(p,dx,dz)
+      assert.ok(Math.abs(prev-p.y)<.08)
+      assert.ok(!house.blocks.some(([a,b,c,d,e,f])=>p.x>a&&p.x<d&&p.y>b&&p.y<e&&p.z>c&&p.z<f))
+    }
+    assert.ok(Math.hypot(x-p.x,z-p.z)<.001)
+    if(x<0)assert.ok(Math.abs(p.y-2.23)<.001)
+  }
+  assert.ok(Math.abs(p.y-5.63)<.001)
 })

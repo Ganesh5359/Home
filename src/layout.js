@@ -1,5 +1,12 @@
 // Metres. The plan is rotated so that the main entrance faces +Z.
 // Opposing sides of each opening are derived from the same coordinates.
+export function photoFile(key){
+  if(!key)return null
+  const suffix=/\.jpe?g$/i.test(key)?'':'.jpeg'
+  if(!/^\d/.test(key))return key+suffix
+  const time=/^\d{1,2}\./.test(key)?key:'11.04.'+key
+  return 'WhatsApp Image 2027-01-01 at '+time+suffix
+}
 export const rooms={
   'Living hall':[4.68,3.99,0,0],
   'Kitchen':[3.63,3.99,-4.275,0],
@@ -22,7 +29,7 @@ export function openings(name){
   ]
   if(name==='Kitchen')return [{...kitchen,u:-kitchen.u,side:-1}]
   if(name==='Upstairs bedroom')return [
-    {side:1,u:1.10,width:.95,hinge:1,degrees:0,label:'Entry'},
+    {side:1,u:1.10,width:1.02,hinge:1,degrees:84,label:'Entry'},
     {side:1,u:-1.05,width:.78,hinge:-1,degrees:-90,label:'Bath',kind:'bath'}
   ]
   const first=name.endsWith('1'),bath=name.startsWith('Bath')
@@ -38,7 +45,17 @@ export function openings(name){
 // Exterior presets use eye, target and the width and height to frame at the target.
 // Terrace photos face along the long axis of the building, across the tiled deck.
 export const exteriorViews=[
-  ['House & garden','28 AM (1)',[-23,13.3,26],[-2.65,1.35,2.5],34,22.4],
+  ['House & court','28 AM (1)',[-23,14.3,26],[-2.74,2.96,.41],30,19.5],
+  ['Full compound',null,[-32,37,39],[-9.44,.54,8.38],57,47],
+  ['Front yard','4.21.23 PM',[-3.73,5.73,5.86],[3.1,1,14.79],21.5,16.13,'site'],
+  ['Road gates','4.21.24 PM',[-6.19,5.72,5.51],[-16.93,1,22.52],37,27.75,'site'],
+  ['Long wall','4.21.24 PM (1)',[-6.22,5.74,5.43],[-25.41,1.12,7.8],42,31.5,'site'],
+  ['Side court','4.21.24 PM (2)',[-6.94,5.66,5.91],[-9.26,.86,-.13],11.5,8.63,'site'],
+  ['Outdoor bathroom','4.21.28 PM',[-7.06,5.45,3.92],[-8.49,1.42,-2.34],8.45,6.34,'site'],
+  ['Paving & steps','4.21.28 PM (1)',[-6.92,5.64,.09],[-9.51,.28,.14],10.6,7.95,'site'],
+  ['Bathroom roof','4.21.39 PM',[-7.18,5.8,-.62],[-8.52,1.97,-3.83],4.85,6.46,'site'],
+  ['Stairs from above','4.21.40 PM',[.18,5.63,3.59],[3.18,3.71,3.59],4.32,5.76,'stairs'],
+  ['Half landing','4.21.41 PM',[4.99,3.93,4.56],[1.94,2.83,4.56],4.45,5.93,'stairs'],
   ['First floor','12.06.59 PM (1)',[-6.21,5.74,.18],[.56,5.95,.15],12.06,6.78],
   ['Terrace stairs','12.06.59 PM',[-6.08,5.71,4.87],[-.08,5.39,-2.93],16.36,9.2],
   ['Terrace gate','12.07.00 PM',[-5.6,5.75,-3.75],[.56,5.22,.64],12.82,7.21],
@@ -73,7 +90,7 @@ export const views={
     ['Stair window','Bed2.1',-1.30,1.46,1.85,36,-4,68],
     ['Bath door','Bed2.2',1.22,1.45,1.71,-59,-3,69]
   ],
-  'Upstairs bedroom':[['Wardrobe & doors','28 AM',-.99,1.42,1.86,25,-7,66],['Entry',null,-1.26,1.5,.31,93,-5,73]],
+  'Upstairs bedroom':[['Wardrobe & doors','28 AM',-.99,1.42,1.86,25,-7,66],['Entry & bath','4.21.41 PM (1)',-1.31,1.55,.34,88,-5,70]],
   'Bathroom 1':[['Basin',null,-.29,1.45,.32,23,-15,83],['Entry',null,.35,1.42,-.12,-128,-8,86]],
   'Bathroom 2':[['Basin',null,.28,1.45,.52,-15,-15,83],['Entry',null,-.37,1.42,-.47,122,-8,86]]
 }

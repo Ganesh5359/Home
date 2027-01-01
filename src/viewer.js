@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {stepOnStairs} from './stairs.js'
 import {exterior} from './exterior.js'
 import {interior} from './rooms.js'
 import {rooms,views,exteriorViews} from './layout.js'
@@ -23,7 +24,7 @@ export function viewer(container,select,enterRoom,startWalking){
   const fill=new T.DirectionalLight(0xe3eeff,.48)
   fill.position.set(-7,6,-8)
   sun.castShadow=true
-  Object.assign(sun.shadow.camera,{left:-19,right:19,bottom:-19,top:19,near:.2,far:62})
+  Object.assign(sun.shadow.camera,{left:-29,right:29,bottom:-30,top:30,near:.2,far:100})
   sun.shadow.mapSize.set(2048,2048)
   sun.shadow.bias=-.00018;sun.shadow.normalBias=.022
   const lamps=Array.from({length:3},()=>new T.PointLight(0xffd699,0,8,1.8))
@@ -33,18 +34,18 @@ export function viewer(container,select,enterRoom,startWalking){
   const models={Exterior:exterior()}
   let visible=[],viewIndex=0
   const sky=new T.Color(0xe4f1fc)
-  let area='Exterior',inside=false,model,light=0,spinning=false,dirty=true
+  let area='Exterior',stairs=false,inside=false,model,light=0,spinning=false,dirty=true
   let yaw=0,pitch=0,fov=70,goalYaw,goalPitch,goalFov,homeDist=30
   const mark=()=>dirty=true
   let floor
-  const navigation=movementInput(()=>inside&&!document.querySelector('dialog[open]'),startWalking)
+  const navigation=movementInput(()=>(inside||stairs)&&!document.querySelector('dialog[open]'),startWalking)
   window.addEventListener('stone-ready',mark)
   controls.addEventListener('change',mark)
   function lighting(i){
     light=i
     const night=i===2,golden=i===1
     sun.visible=!inside
-    sun.position.set(...[[ -10,17,11],[-14,6,8],[5,15,-8]][i]).multiplyScalar(1.6)
+    sun.position.set(...[[ -10,17,11],[-14,6,8],[5,15,-8]][i]).multiplyScalar(2.65)
     sun.color.set([0xfff7eb,0xffb56b,0x99bfff][i]);sun.intensity=[2.03,2.32,.72][i]
     hemi.color.set([0xf5f9ff,0xfff0e2,0x99baff][i])
     hemi.groundColor.set([0xe5dfda,0xfbd4b3,0x8398d4][i])
@@ -60,7 +61,7 @@ export function viewer(container,select,enterRoom,startWalking){
     model.bulbs.emissiveIntensity=night?2.4:.18
     }
     lamps.forEach((lamp,j)=>{
-      const points=inside?[[0,2.68,.35],[-1.4,1.94,.02],[.72,2.42,-1.2]]:[[-1.1,3.14,3.52],[1.65,6.77,.74],[4.56,6.4,5.47]]
+      const points=inside?[[0,2.68,.35],[-1.4,1.94,.02],[.72,2.42,-1.2]]:[[-1.1,3.14,3.52],[1.65,6.77,.74],[3.85,5.96,4.22]]
       lamp.position.set(...points[j])
       if(inside)lamp.position.applyQuaternion(model.group.quaternion).add(model.group.position)
       lamp.color.set(inside&&!golden&&!night?0xfff4ea:0xffd19a)
@@ -77,8 +78,8 @@ export function viewer(container,select,enterRoom,startWalking){
   function exteriorLens(){
     const [,,eye,target,width,height]=exteriorViews[viewIndex]
     const distance=new T.Vector3(...eye).distanceTo(new T.Vector3(...target))
-    const close=distance<15&&!aerial
-    const span=aerial?Math.max(24,25/camera.aspect):Math.max(height,width/camera.aspect)
+    const close=(distance<15||exteriorViews[viewIndex][6]==='site')&&!aerial
+    const span=aerial?Math.max(38,41/camera.aspect):Math.max(height,width/camera.aspect)
     // Keep terrace cameras on the deck even on portrait screens.
     camera.fov=close?Math.min(116,T.MathUtils.radToDeg(2*Math.atan(span/(2*distance)))):30
     homeDist=close?distance:span/(2*Math.tan(Math.PI/12))
@@ -102,6 +103,8 @@ export function viewer(container,select,enterRoom,startWalking){
   function fit(index=0){
     navigation.clear()
     viewIndex=index
+    stairs=!inside&&exteriorViews[index][6]==='stairs'
+    controls.enabled=!inside&&!stairs
     if(inside){
       const [,,x,y,z,angle,tilt,lens]=views[area][index]
       camera.position.set(x,y,z).applyQuaternion(model.group.quaternion).add(model.group.position)
@@ -112,7 +115,14 @@ export function viewer(container,select,enterRoom,startWalking){
     }else{
       aerial=false
       const [,,eye,target]=exteriorViews[index]
-      frameExterior(eye,target)
+      if(stairs){
+        camera.position.set(...eye)
+        const delta=new T.Vector3(...target).sub(camera.position)
+        yaw=goalYaw=Math.atan2(delta.x,-delta.z)
+        pitch=goalPitch=Math.asin(delta.y/delta.length())
+        fov=goalFov=Math.min(105,Math.max(78,T.MathUtils.radToDeg(2*Math.atan(.66/camera.aspect))))
+        roomView()
+      }else frameExterior(eye,target)
     }
   }
   function resize(){
@@ -120,7 +130,7 @@ export function viewer(container,select,enterRoom,startWalking){
     if(!w||!h)return
     renderer.setSize(w,h,false)
     camera.aspect=w/h
-    if(!inside){
+    if(!inside&&!stairs){
       const old=homeDist
       exteriorLens()
       camera.position.sub(controls.target).multiplyScalar(homeDist/old).add(controls.target)
@@ -168,7 +178,9 @@ export function viewer(container,select,enterRoom,startWalking){
     goalYaw+=turn*dt*1.54
     const speed=dt*1.38/Math.max(1,Math.hypot(forward,strafe))
     const s=Math.sin(yaw),c=Math.cos(yaw)
-    floor.move(camera.position,speed*(forward*s+strafe*c),speed*(-forward*c+strafe*s))
+    const dx=speed*(forward*s+strafe*c),dz=speed*(-forward*c+strafe*s)
+    if(stairs){stepOnStairs(camera.position,dx,dz);mark();return}
+    floor.move(camera.position,dx,dz)
     const next=roomAt(camera.position.x,camera.position.z,area)
     if(next!==area){
       model=models[next]
@@ -191,7 +203,7 @@ export function viewer(container,select,enterRoom,startWalking){
     mark()
   }
   function zoom(v){
-    if(inside)goalFov=T.MathUtils.clamp(goalFov*v,33,97)
+    if(inside||stairs)goalFov=T.MathUtils.clamp(goalFov*v,33,97)
     else{
       camera.position.sub(controls.target).multiplyScalar(v).add(controls.target)
       controls.update()
@@ -213,12 +225,12 @@ export function viewer(container,select,enterRoom,startWalking){
   let drag=null,hover
   canvas.addEventListener('pointerdown',e=>{
     tip.hidden=true;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:goalYaw,pitch:goalPitch}
-    if(inside)canvas.setPointerCapture(e.pointerId)
+    if(inside||stairs)canvas.setPointerCapture(e.pointerId)
   })
   canvas.addEventListener('pointermove',e=>{
     clearTimeout(hover)
     if(drag){
-      if(inside){
+      if(inside||stairs){
         goalYaw=drag.yaw-(e.clientX-drag.x)*.005
         goalPitch=T.MathUtils.clamp(drag.pitch+(e.clientY-drag.y)*.005,-1.49,1.49)
       }
@@ -243,13 +255,13 @@ export function viewer(container,select,enterRoom,startWalking){
     }
     drag=null
   })
-  canvas.addEventListener('wheel',e=>{if(inside){e.preventDefault();zoom(Math.exp(e.deltaY*.001))}},{passive:false})
+  canvas.addEventListener('wheel',e=>{if(inside||stairs){e.preventDefault();zoom(Math.exp(e.deltaY*.001))}},{passive:false})
   const draw=()=>renderer.render(scene,camera)
   let before=0
   function tick(time){
     const dt=Math.min(.1,(time-before)*.001);before=time
     const direction=navigation.read(time)
-    if(inside){
+    if(inside||stairs){
       if(direction)move(dt,...direction)
       if(spinning&&!drag)goalYaw+=dt*.24
       if(Math.abs(goalYaw-yaw)+Math.abs(goalPitch-pitch)+Math.abs(goalFov-fov)>.00015){
@@ -275,8 +287,9 @@ export function viewer(container,select,enterRoom,startWalking){
     mark()
   }
   function overhead(){
-    aerial=true
-    frameExterior([-3,40,5.24],[-3,0,2.8])
+    aerial=true;stairs=false;controls.enabled=true
+    navigation.clear()
+    frameExterior([-9.44,40,10.85],[-9.44,0,8.38])
   }
-  return {lighting,change,paint,zoom,fit,screenshot,garden,overhead,get view(){return viewIndex},get leaves(){return model.leaves||[]},mark,spin(value){spinning=controls.autoRotate=value}}
+  return {lighting,change,paint,zoom,fit,screenshot,garden,overhead,get stairs(){return stairs},get view(){return viewIndex},get leaves(){return model.leaves||[]},mark,spin(value){spinning=controls.autoRotate=value}}
 }
