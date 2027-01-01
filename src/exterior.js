@@ -9,7 +9,7 @@ import {terrace} from './terrace.js'
 import {entryDoors,rooms} from './layout.js'
 
 export function exterior(){
-  const k=kit(),{box:b,fixed,surface,shade,metal,bulbs,windowUnit,pole}=k
+  const k=kit(),{box:b,fixed,surface,shade,metal,bulbs,windowUnit,pole,part}=k
   const site=kit()
   const wall=surface('Main walls'),trim=surface('Trims & borders'),door=surface('Doors','wood'),
     frame=surface('Window frames'),roof=surface('Roof & parapet'),fence=surface('Boundary & pillars')
@@ -22,19 +22,23 @@ export function exterior(){
   // Main lower volume and the two sheltered entrances
   b(wall,.58,2.34,-1.23,10.04,3.24,6.98)
   b(wall,.56,2.35,2.22,9.95,3.22,.12)
+  part('Side porch stairs')
   for(let i=0;i<4;i++){
     const step=.16*(i+1)
     b(stone,-7.61+i*.32,.085+step/2,.21,.32,step,1.26)
     b(granite,-7.61+i*.32,.076+step,.21,.346,.038,1.28)
   }
+  part()
   function entrance(x,y,z,side=false){
     const put=(m,u,v,t,w,h,d,tint=1)=>side?b(m,x-t,y+v,z+u,d,h,w,tint):b(m,x+u,y+v,z+t,w,h,d,tint)
     put(dark,0,1.2,.064,1.47,2.4,.17)
+    part(side?'Side door':'Front door')
     put(door,0,1.14,.16,1.27,2.28,.07,.83)
     for(const s of [-1,1])put(door,s*.652,1.158,.181,.072,2.316,.092)
     put(door,0,2.31,.181,1.38,.073,.092)
     for(let i=0;i<9;i++)put(door,0,.13+i*.25,.202,1.245,.243,.017,.94+.05*rand())
     put(door,-.41,1.147,.22,.18,2.27,.025,.76)
+    part()
     put(metal,.44,1.16,.247,.036,.51,.054)
     for(const h of [.941,1.38])put(metal,.44,h,.225,.044,.044,.066)
     put(granite,0,.025,.17,1.6,.05,.4)
@@ -47,6 +51,7 @@ export function exterior(){
   entrance(-4.47,.73,frontZ,true)
   const porcelain=fixed('#e4e3df','porcelain',{roughness:.29})
   // The cladding wraps the door jambs and continues across the veranda soffit.
+  part('Porch cladding')
   for(let i=0;i<5;i++){
     const x=-3.95+i*.984
     for(let j=0;j<4;j++){
@@ -54,6 +59,7 @@ export function exterior(){
       b(porcelain,x,3.825,2.55+.482*j,.98,.021,.478,.96)
     }
   }
+  part()
   for(const x of [northX-.723,northX+.723])b(granite,x,1.907,2.39,.044,2.354,.158)
   b(granite,-1.18,1.588,2.41,1.244,.052,.179)
   b(metal,-2.056,2.24,2.33,.152,.097,.035)
@@ -79,12 +85,16 @@ export function exterior(){
   b(trim,-.43,3.965,-1.28,12.43,.27,7.26)
   b(trim,-3.043,3.965,3.36,7.205,.27,2.02)
   b(trim,5.692,3.965,3.36,.184,.27,2.02)
+  part('Porch beam')
   b(trim,-3.08,3.965,4.52,7.13,.27,.30)
+  part()
   b(roof,-6.46,4.506,-.14,.22,.84,9.45)
   b(trim,-6.46,4.94,-.14,.28,.065,9.54)
   b(roof,-2.94,4.506,-4.76,6.83,.84,.19)
   b(trim,-2.94,4.94,-4.76,6.87,.065,.24)
+  part('Porch trim')
   b(trim,-3.05,4.164,4.61,7.12,.126,.135)
+  part()
   b(trim,-2.55,4.164,-4.88,8.16,.126,.135)
   b(trim,-6.60,4.164,-.124,.12,.126,9.54)
   terrace(k)
@@ -125,7 +135,7 @@ export function exterior(){
   run(-6.4,2.73,.25,3.35,1.69)
   run(-6.4,-2.64,.25,4.0,1.69)
   for(const z of [-.69,1.10]){
-    b(fence,-6.4,1.01,z,.36,1.95,.28)
+    b(fixed('#DBDDDA','plaster',{roughness:.96}),-6.4,1.01,z,.36,1.95,.28)
     b(trim,-6.4,2,z,.42,.073,.34)
   }
   for(const x of [-4.67,-2.14,.39])for(const z of [2.98,4]){

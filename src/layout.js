@@ -4,10 +4,12 @@ import {front} from './facade.js'
 // Opposing sides of each opening are derived from the same coordinates.
 export function photoFile(key){
   if(!key)return null
+  if(key==='Z.jpeg')return 'src/textures/granite.jpeg'
+  if(key==='Plan.jpg'||key.endsWith('.png'))return 'references/plans/'+key
   const suffix=/\.(jpe?g|png)$/i.test(key)?'':'.jpeg'
-  if(!/^\d/.test(key))return key+suffix
+  if(!/^\d/.test(key))return 'references/photos/'+key+suffix
   const time=/^\d{1,2}\./.test(key)?key:'11.04.'+key
-  return 'WhatsApp Image 2027-01-01 at '+time+suffix
+  return 'references/photos/WhatsApp Image 2027-01-01 at '+time+suffix
 }
 export const rooms={
   'Living hall':[4.68,3.99,0,0],

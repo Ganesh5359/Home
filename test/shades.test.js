@@ -1,7 +1,39 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import catalogue from '../src/asian-paints.json' with {type:'json'}
-import {findShade,shadeSuggestions,colorChange} from '../src/shades.js'
+import {findShade,shadeSuggestions,colorChange,defaultPaints,wallSurfaces} from '../src/shades.js'
+import {rooms} from '../src/layout.js'
+import {applyPaint} from '../src/elements.js'
+import {MeshStandardMaterial,Texture} from 'three'
+
+test('Only walls start and reset to pure white, with all existing finishes retained',()=>{
+  const data=defaultPaints()
+  assert.deepEqual(Object.keys(data),['Exterior',...Object.keys(rooms)])
+  for(const surfaces of Object.values(data)){
+    for(const [key,paint] of Object.entries(surfaces))assert.equal(paint.hex==='#FFFFFF',wallSurfaces.has(key))
+  }
+  assert.equal(data.Exterior.Doors.hex,'#8B6547')
+  assert.equal(data.Exterior['Window frames'].hex,'#322B29')
+  assert.equal(data['Bedroom 2'].Ceiling.hex,'#F5F5F2')
+  assert.equal(data['Bedroom 1']['Trim & baseboards'].hex,'#322B29')
+  data['Bedroom 1']['Room walls'].hex='#123456'
+  assert.equal(data['Bedroom 2']['Room walls'].hex,'#FFFFFF')
+  assert.equal(defaultPaints()['Bedroom 1']['Room walls'].hex,'#FFFFFF')
+})
+
+test('Repainting replaces the pigment of a photo texture and removes emission',()=>{
+  const m=new MeshStandardMaterial({map:new Texture(),emissive:0x112255,color:0xcc8822})
+  applyPaint(m,{hex:'#DE0066',finish:'Satin'})
+  applyPaint(m,{hex:'#3388CC',finish:'Matte'})
+  assert.equal(m.color.getHex(),0x3388cc)
+  assert.equal(m.emissive.getHex(),0)
+  assert.equal(m.map,null)
+  m.map=new Texture()
+  m.map.userData.neutralGrain=true
+  const grain=m.map
+  applyPaint(m,{hex:'#FFFFFF',finish:'Matte'})
+  assert.equal(m.map,grain)
+})
 
 test('All catalogue entries can be looked up by their complete four-character code',()=>{
   assert.equal(catalogue.length,2200)

@@ -6,6 +6,7 @@ import {exteriorViews,photoFile} from '../src/layout.js'
 import {stepOnStairs,depthScale} from '../src/stairs.js'
 import {gates,plot} from '../src/compound.js'
 import {exterior} from '../src/exterior.js'
+import {elementPainter} from '../src/elements.js'
 
 const house=exterior()
 house.group.updateMatrixWorld()
@@ -14,9 +15,9 @@ function first(origin,direction){
   return ray.intersectObject(house.group,true).find(hit=>!hit.object.material.transparent)
 }
 
-test('Exterior photo presets resolve and cameras start in open space',()=>{
+test('Exterior cameras start in open space and resolve local photographs when installed',()=>{
   for(const [name,key,eye,target] of exteriorViews){
-    if(key)assert.ok(existsSync(photoFile(key)),key)
+    if(key&&existsSync('references'))assert.ok(existsSync(photoFile(key)),key)
     assert.ok(!house.blocks.some(b=>eye.every((v,i)=>v>=b[i]&&v<=b[i+3])),name)
     const hit=first(eye,target.map((v,i)=>v-eye[i]))
     assert.ok(hit&&hit.distance>2,name)
@@ -57,7 +58,10 @@ test('The front gate opens to the door and the tower accents can be painted sepa
   const front=x=>first([x,1.44,9],[0,0,-1])
   assert.equal(front(-2.69).object.material,house.paint.Doors)
   assert.ok(front(-2.69).point.z<3.5)
-  assert.equal(front(-3.38).object.material,house.paint['Boundary & pillars'])
+  const post=front(-3.38).object.material
+  assert.notEqual(post,house.paint['Boundary & pillars'])
+  assert.equal(post.color.getHexString(),'dbddda')
+  assert.equal(front(-3.88).object.material,house.paint['Boundary & pillars'])
   assert.equal(front(1.14).object.material,house.paint['Facade accents'])
   assert.equal(first([2.7,4.9,9],[0,0,-1]).point.z<5.15,true)
   assert.equal(first([2.7,3.45,9],[0,0,-1]).point.z<5.15,true)
@@ -96,4 +100,31 @@ test('Walk down both flights and return without hitting ceilings or crossing a w
     if(x<0)assert.ok(Math.abs(p.y-2.23)<.001)
   }
   assert.ok(Math.abs(p.y-5.63)<.001)
+})
+
+test('Individual paint survives re-selection and resets without altering shared materials',()=>{
+  const painter=elementPainter()
+  house.group.name='Exterior'
+  painter.register(house.group)
+  const at=(x,y)=>first([x,y,12],[0,0,-1])
+  const element=hit=>painter.pick([hit])
+  const color=hit=>{
+    const m=hit.object.material
+    return (Array.isArray(m)?m[hit.face.materialIndex]:m).color.getHexString()
+  }
+  const stair=element(at(-2.55,.41)),panel=element(at(1.14,1.44))
+  assert.equal(stair.label,'Front stairs')
+  assert.equal(panel.label,'Grooved panel')
+  const original=color(at(-2.55,.41))
+  const tint={hex:'#bb5588',finish:'Satin'}
+  painter.paint({Exterior:{elements:{[stair.key]:tint,[panel.key]:tint}}})
+  assert.equal(color(at(-2.55,.41)),'bb5588')
+  assert.equal(color(at(-2.55,.08)),'bb5588')
+  assert.equal(element(at(-2.55,.41)),stair)
+  assert.equal(color(at(1.14,1.44)),'bb5588')
+  assert.equal(color(at(3.499,4.8)),house.paint['Facade accents'].color.getHexString())
+  assert.notEqual(color(at(-4.18,2.7)),'bb5588')
+  painter.paint({Exterior:{}})
+  assert.equal(color(at(-2.55,.41)),original)
+  assert.equal(at(1.14,1.44).object.material,house.paint['Facade accents'])
 })

@@ -96,7 +96,7 @@ export function terrace(k){
   }
   // Mid-terrace piers visible above the tiled deck.
   for(const z of [-2.18,1.86]){
-    b(wall,-3.77,4.498,z,.31,.735,.31)
+    b(fixed('#E4E4DF','plaster',{roughness:.96}),-3.77,4.498,z,.31,.735,.31)
     b('#aaaba7',-3.77,4.185,z,.346,.11,.346)
   }
 }

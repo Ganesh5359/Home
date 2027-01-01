@@ -100,15 +100,17 @@ function walkway({box:b,fixed,group}){
 }
 
 // Narrow returns in the new end-on photos, separate from the existing porch stairs.
-function sideSteps({box:b,fixed}){
+function sideSteps({box:b,fixed,part}){
   const cement=fixed('#aca9a0','plaster'),edge=fixed('#888880','marble')
   function run(x,z,w,alongX){
+    part(alongX?'Rear stairs':'Right stairs')
     for(let i=0;i<4;i++){
       const h=.145*(4-i),a=(i+.5)*.285
       const X=alongX?x-a:x,Z=alongX?z:z+a
       b(cement,X,.034+h/2,Z,alongX?.285:w,h,alongX?w:.285)
       b(edge,X,.034+h,Z,alongX?.302:w,.026,alongX?w:.302)
     }
+    part()
   }
   // All three runs share one finished level, from the bathroom return
   // around the back of the plinth to the right-hand steps.

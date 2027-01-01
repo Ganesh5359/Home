@@ -94,10 +94,22 @@
     <h1><i data-icon="PaintRoller"></i>Paint Studio<button id="hide" title="Collapse paint studio"><i data-icon="ChevronsRight"></i></button></h1>
     <section>
       <h2 id="surfaceHeading">Paint surfaces</h2>
+      <div class="filters">
+        <label class="exact"><input id="wallsOnly" type="checkbox" checked>Walls only</label>
+        <label class="exact"><input id="multiple" type="checkbox">Select multiple</label>
+      </div>
+      <div id="selection" hidden>
+        <div><span class="chip"></span><strong id="elementName" role="status"></strong></div>
+        <div id="selectedItems" hidden></div>
+        <button id="clearElement">Reset element</button>
+        <button id="leaveElement">All surfaces</button>
+      </div>
+      <p id="paintHint">Click a part of the house to paint it individually.</p>
       <div id="surfaces"></div>
       <div id="angles" hidden></div>
     </section>
     <section class="colors">
+      <label class="exact" title="Show the selected paint without shadows, texture or lighting"><input id="exact" type="checkbox">Show exact colour on selection</label>
       <div class="shade-entry">
         <label for="shadeCode">Asian Paints</label>
         <input id="shadeCode" type="text" placeholder="L124" list="shadeList" aria-describedby="shadeName" autocomplete="off" autocapitalize="characters" spellcheck="false">

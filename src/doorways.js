@@ -14,13 +14,17 @@ export function wallsAndDoors(k,name,H,{wall,accent,door,trim,floor}){
   for(const side of [-1,1,-2,2]){
     const vertical=Math.abs(side)===1, sign=Math.sign(side)
     const edge=(vertical?w:d)*sign/2, span=(vertical?d:w)/2
+    // Treat the plaster around openings as one wall, excluding frames and skirting.
+    const wallName='Wall '+(1+[-1,-2,1,2].indexOf(side))
+    const paint=axisAccent===side?accent:wall
     const at=(m,u,y,inset,length,h,t)=>{
       if(length<.0001)return
       const p=edge-sign*inset
+      if(m===paint)k.part(wallName)
       if(vertical)box(m,p,y,u,t,h,length)
       else box(m,u,y,p,length,h,t)
+      if(m===paint)k.part()
     }
-    const paint=axisAccent===side?accent:wall
     const solid=(l,r)=>{
       at(paint,(l+r)/2,H/2,-.03,r-l,H,.06)
       at(trim,(l+r)/2,.047,.012,r-l,.094,.024)

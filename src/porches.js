@@ -3,7 +3,7 @@ import {terraceFloor} from './tiles.js'
 import {depthScale} from './stairs.js'
 
 const horizon=typeof document==='undefined'?null:new T.TextureLoader().load(
-  new URL('./skyline.jpg',import.meta.url).href,
+  new URL('./textures/skyline.jpg',import.meta.url).href,
   ()=>window.dispatchEvent(new Event('stone-ready')))
 if(horizon)horizon.colorSpace=T.SRGBColorSpace
 

@@ -43,6 +43,7 @@ function texture(kind){
     ctx.putImageData(img,0,0)
   }
   const tex=new T.CanvasTexture(c)
+  tex.userData.neutralGrain=kind!=='shade'
   tex.colorSpace=T.SRGBColorSpace
   return tex
 }
@@ -65,11 +66,14 @@ export function kit(indoor=false){
   const marble=fixed('#e3dfd6','marble',{roughness:.38})
   const glass=fixed(indoor?'#dbebef':'#526677','glass',{roughness:indoor?.62:.32,metalness:indoor?.02:.16})
   const bulbs=fixed('#fff3d3','',{emissive:'#fff3d3',emissiveIntensity:.18})
+  // Keep logical elements addressable after geometry is batched by material.
+  let element=''
+  function part(name=''){element=name}
   function add(geo,m,x,y,z,tint=1,ao=false){
     if(typeof m==='string')m=fixed(m)
     geo.translate(x,y,z)
     if(!batch.has(m))batch.set(m,[])
-    batch.get(m).push({geo,tint,ao})
+    batch.get(m).push({geo,tint,ao,element})
   }
   function box(m,x,y,z,w,h,d,tint=1){
     const area=w*h+h*d+w*d
@@ -124,6 +128,13 @@ export function kit(indoor=false){
   function finish(){
     for(const [mat,parts] of batch){
       const mesh=new T.Mesh(mergeGeometries(parts.map(({geo,tint,ao})=>bake(geo,tint,ao))),mat)
+      let start=0
+      mesh.userData.parts=parts.map(({geo,element})=>{
+        const count=geo.index?.count??geo.attributes.position.count
+        const range={start,count,element}
+        start+=count
+        return range
+      })
       mesh.castShadow=mesh.receiveShadow=true
       group.add(mesh)
     }
@@ -150,5 +161,5 @@ export function kit(indoor=false){
       for(const u of [-.04,.256])put(grille,u*w*flip,0,.084,.014,h-.056,.018)
     }else for(let i=-1;i<2;i++)put(grille,i*w*.22,0,.075,.017,h-.1,.02)
   }
-  return {group,box,add,metal,marble,wood,bulbs,glass,fixed,shade,surface,finish,windowUnit,pole,paint}
+  return {group,box,add,part,metal,marble,wood,bulbs,glass,fixed,shade,surface,finish,windowUnit,pole,paint}
 }

@@ -1,6 +1,24 @@
 // Screen swatches from https://www.asianpaints.com/decorpro/shades/colour-catalogues.html
 // Store codes as strings so a shade such as 0950 keeps its leading zero.
 import catalogue from './asian-paints.json' with {type:'json'}
+import {rooms} from './layout.js'
+
+export const wallSurfaces=new Set(['Main walls','Boundary & pillars','Room walls','Accent wall'])
+const paint=(hex,finish='Matte')=>({hex,finish})
+export function defaultPaints(){
+  const data={Exterior:{
+    'Main walls':paint('#FFFFFF'),'Trims & borders':paint('#F5F5F2','Satin'),
+    Doors:paint('#8B6547','Semi-gloss'),'Window frames':paint('#322B29','Satin'),
+    'Roof & parapet':paint('#A4A19A'),'Boundary & pillars':paint('#FFFFFF'),
+    'Facade accents':paint('#ECECE9','Satin')
+  }}
+  for(const name in rooms)data[name]={
+    'Room walls':paint('#FFFFFF'),'Accent wall':paint('#FFFFFF'),Ceiling:paint('#F5F5F2'),
+    Doors:paint('#8B6547','Satin'),'Trim & baseboards':paint(name.startsWith('Up')?'#DBDDDA':'#322B29','Satin')
+  }
+  delete data.Kitchen.Doors
+  return data
+}
 
 const shades=new Map(catalogue.map(([code,name,hex])=>[code,{code,name,hex}]))
 export function findShade(value){

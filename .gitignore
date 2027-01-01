@@ -3,3 +3,10 @@ node_modules/
 dist/
 .vercel/
 .env*
+
+# Local reference material and offline photo editor
+/references/
+/Exterior-Palettes/
+/*.jpeg
+/*.jpg
+/*.png

@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import {rooms,views,openings,photoFile} from '../src/layout.js'
 import {interior} from '../src/rooms.js'
 import {granite} from '../src/tiles.js'
+import {elementPainter} from '../src/elements.js'
+import {defaultPaints} from '../src/shades.js'
 import {walkSpace,roomAt} from '../src/walk.js'
 import {existsSync} from 'node:fs'
 
@@ -32,6 +34,27 @@ test('The side hall window has a grille and an open sightline to the courtyard',
   assert.equal(rayAt(-1.45+.078),undefined)
 })
 
+test('Independent room wall selections include the plaster around windows and leave fittings alone',()=>{
+  const painter=elementPainter(),colors=defaultPaints()
+  const model=interior('Bedroom 1')
+  model.group.name='Bedroom 1'
+  painter.register(model.group)
+  const walls=new Set(),others=new Map()
+  for(const mesh of model.group.children){
+    if(!mesh.userData.parts)continue
+    if([model.paint['Room walls'],model.paint['Accent wall']].includes(mesh.material)){
+      for(const range of mesh.userData.parts)walls.add(range.element)
+    }else others.set(mesh,[mesh.material,mesh.material.color.getHex()])
+  }
+  assert.deepEqual([...walls].sort(),['Wall 1','Wall 2','Wall 3','Wall 4'])
+  const state={hex:'#345678',finish:'Matte'}
+  colors['Bedroom 1'].elements={'Wall 1':state,'Wall 2':state}
+  painter.paint(colors)
+  for(const [mesh,[original,tint]] of others){
+    assert.equal(mesh.material,original)
+    assert.equal(mesh.material.color.getHex(),tint)
+  }
+})
 test('The ground-floor living spaces use the full granite sample without a grey tint',()=>{
   for(const model of models){
     const floor=model.group.children.find(c=>c.material?.map===granite)
@@ -46,13 +69,13 @@ test('The ground-floor living spaces use the full granite sample without a grey 
   }
 })
 
-test('Camera presets start in free space and use existing photographs',()=>{
+test('Camera presets start in free space and resolve local photographs when installed',()=>{
   for(const [name,list] of Object.entries(views)){
     const [,,cx,cz]=rooms[name],sign=name==='Kitchen'?-1:1
     for(const [label,photo,x,,z] of list){
       const w=name.startsWith('Up')?upstairs:space
       assert.ok(w.free(cx+x*sign,cz+z*sign),name+' · '+label)
-      if(photo){
+      if(photo && (photo==='Z.jpeg'||existsSync('references'))){
         const file=photoFile(photo)
         assert.ok(existsSync(file),file)
       }

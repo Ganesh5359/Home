@@ -1,9 +1,11 @@
 import {createElement, House,Armchair, Pencil,Undo2,Redo2,RotateCcw,Download,ChevronDown,Image,FileJson,Sun,Sunset,Moon,DoorOpen,PaintRoller,Images,Minus,Plus,Scan,Orbit,Maximize,ChevronsRight,Pipette,X,ChevronLeft,ChevronRight,Check,SwitchCamera} from 'lucide'
 import {viewer} from './viewer.js'
+import {graniteURL} from './tiles.js'
+import {toggleTarget,selectionState,editSelection} from './selection.js'
 import {firstPlan} from './extras.js'
 const publicSite=import.meta.env.MODE==='public'
-import {findShade,shadeSuggestions,colorChange} from './shades.js'
-import {rooms,views as indoorViews,exteriorViews,exteriorSections,photoFile,roomLabel,surfaceLabel} from './layout.js'
+import {findShade,shadeSuggestions,colorChange,defaultPaints as defaults,wallSurfaces} from './shades.js'
+import {views as indoorViews,exteriorViews,exteriorSections,photoFile,roomLabel,surfaceLabel} from './layout.js'
 const views={Exterior:exteriorViews,...indoorViews}
 const icons={House,Armchair,Pencil,Undo2,Redo2,RotateCcw,Download,ChevronDown,Image,FileJson,Sun,Sunset,Moon,DoorOpen,PaintRoller,Images,Minus,Plus,Scan,Orbit,Maximize,ChevronsRight,Pipette,X,ChevronLeft,ChevronRight,SwitchCamera}
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
@@ -16,28 +18,32 @@ function icon(data){
 all('[data-icon]').forEach(i=>i.replaceWith(icon(icons[i.dataset.icon])))
 all('button[title]').forEach(b=>b.setAttribute('aria-label',b.title))
 const palettes={
-  'House colors':'F5F5F2 EFEFEC E4E4DF DBDDDA C5C6C1 A4A19A 898781 708894 657860 8B6547 524A43 322B29',
+  'House colors':'FFFFFF EFEFEC E4E4DF DBDDDA C5C6C1 A4A19A 898781 708894 657860 8B6547 524A43 322B29',
   'Warm neutrals':'FAF8F2 F3EFE5 E8DFCE D9CCB7 C6B69F B09A80 A79280 927B68 795F4E 624637 49352D 332B28',
   'Modern greys':'FCFCFA E6E7E5 D6D6D2 C6C9C9 B6BABC A0A6AA 8F9496 737A80 636975 50545C 3E434B 25292D',
   'Earthy tones':'F4E4CE D8BC92 CB9A64 C67851 A65338 753D35 DBDCCA BBC4A4 97A384 748465 536349 384537',
   'Coastal blues':'F5F8F8 D7EBEE ACCEDA 85B0C6 698FA8 485F7E BCDAD2 8DBEB7 579895 366D74 245264 19334D',
   'Soft pastels':'F8E6DD EACAC6 E3AFAD D5BAD3 C1B4D1 A7AECE F9EFBB E9D4AE CAD8B3 B6D6CF BBD8EE 9EB9D5'
 }
-const matte=(hex,finish='Matte')=>({hex:'#'+hex,finish})
-function defaults(){
-  const data={Exterior:{'Main walls':matte('E4E4DF'),'Trims & borders':matte('F5F5F2','Satin'),Doors:matte('8B6547','Semi-gloss'),'Window frames':matte('322B29','Satin'),'Roof & parapet':matte('A4A19A'),'Boundary & pillars':matte('DBDDDA')}}
-  for(const name in rooms)data[name]={'Room walls':matte('EFEFEC'),'Accent wall':matte('EFEFEC'),Ceiling:matte('F5F5F2'),Doors:matte('8B6547','Satin'),'Trim & baseboards':matte(name.startsWith('Up')?'DBDDDA':'322B29','Satin')}
-  delete data.Kitchen.Doors
-  data.Exterior['Facade accents']=matte('ECECE9','Satin')
-  return data
-}
 let paints=defaults(),area='Exterior',surface='Main walls',spinning=false,toastTimer,pending
 let project='My House'
 const back=[],forward=[]
-const current=()=>paints[area][surface]
+let chosen=[]
+function targets(){
+  return chosen.length||multiple.checked?chosen:[{owner:area,surface}]
+}
+function toggle(item){
+  chosen=multiple.checked?toggleTarget(chosen,item,app.members):[item]
+  refresh()
+  return chosen.includes(item)
+}
+function updatePaint(change,save){
+  return editSelection(paints,targets(),app.members,change,save?remember:null)
+}
 const setPressed=(button,on)=>button.setAttribute('aria-pressed',String(on))
 const room=$('#room'),collection=$('#collection'),picker=$('#picker'),hex=$('#hex')
 const shadeInput=$('#shadeCode'),shadeName=$('#shadeName')
+const wallsOnly=$('#wallsOnly'),multiple=$('#multiple')
 for(const key in palettes)collection.add(new Option(key))
 function optionsGroup(label,options){
   const group=document.createElement('optgroup')
@@ -50,8 +56,15 @@ for(const [level,names] of Object.entries({
   'First floor':['Upstairs bedroom']
 }))room.append(optionsGroup(level,names.map(key=>new Option(roomLabel(key),key))))
 const app=viewer($('#viewer'),(hit,owner)=>{
+  if(wallsOnly.checked&&!wallSurfaces.has(hit.surface)){
+    toast('Walls only is on. Select a wall to paint.')
+    return false
+  }
   if(area!==owner){room.value=owner;switchArea(owner)}
-  surface=hit;collapse(false);refresh()
+  collapse(false)
+  const added=toggle(hit)
+  $('#studio').scrollTop=0
+  return added
 },next=>{
   room.value=next;switchArea(next,true)
 },()=>{
@@ -161,18 +174,14 @@ function restore(src,dst){
 }
 function edit(field,value,save=true){
   if(field==='hex')return setColor(value,undefined,save)
-  if(current()[field]===value)return
-  if(save)remember()
-  current()[field]=value;refresh()
+  updatePaint(old=>old[field]===value?old:{...old,[field]:value},save)
+  refresh()
 }
 function setColor(value,shade,save=true){
-  const next=colorChange(current(),value,shade)
-  if(next!==current()){
-    if(save)remember()
-    paints[area][surface]=next
-  }
+  const changed=updatePaint(old=>colorChange(old,value,shade),save)
   showPhoto(false)
   refresh()
+  return changed
 }
 function suggestCodes(prefix){
   $('#shadeList').replaceChildren(...shadeSuggestions(prefix).map(({name,code})=>new Option(name,code)))
@@ -197,24 +206,50 @@ shadeInput.onkeydown=e=>{
 }
 shadeInput.onblur=()=>{if(!shadeInput.value.trim())refresh()}
 function refresh(){
-  const state=current()
-  shadeInput.value=state.asianPaints?.code??''
+  pending=false
+  const element=chosen.at(-1),multi=multiple.checked,items=targets()
+  const {state,mixed,mixedShade,mixedFinish}=selectionState(paints,items,app.members)
+  $('#paintHint').textContent=multi?'Tap parts or surface groups to add or remove them. Choose one colour for the selection.':wallsOnly.checked?'Select a wall to paint it. Other finishes are protected.':'Click a part of the house to paint it individually.'
+  $('#selection').hidden=!chosen.length
+  $('#paintHint').hidden=$('#surfaces').hidden=!!element&&!multi
+  $('.colors').inert=multi&&!chosen.length
+  $('#selectedItems').hidden=!multi
+  $('#selectedItems').replaceChildren()
+  if(element){
+    $('#elementName').textContent=multi?chosen.length+' selected'+(mixed?' · Mixed colours':''):surfaceLabel(area,element.label)
+    $('#selection .chip').style.setProperty('--color',mixed?'linear-gradient(135deg,#ddd 50%,#666 50%)':state.hex)
+    $('#clearElement').hidden=multi
+    $('#leaveElement').textContent=multi?'Clear selection':'All surfaces'
+    $('#clearElement').disabled=!paints[element.owner].elements?.[element.key]
+    if(multi)for(const [index,item] of chosen.entries()){
+      const button=document.createElement('button')
+      const label=surfaceLabel(item.owner,item.label||item.surface)
+      button.textContent=(item.owner!==area?roomLabel(item.owner)+' · ':'')+label+(item.key&&item.key!==item.label?' '+(index+1):'')+' ×'
+      button.onclick=()=>toggle(item)
+      $('#selectedItems').append(button)
+    }
+  }
+  shadeInput.value=mixedShade?'':state?.asianPaints?.code??''
   shadeInput.removeAttribute('aria-invalid')
-  shadeName.textContent=state.asianPaints?.name??'Enter a 4-character code'
+  shadeName.textContent=!state?'Select an area first':mixedShade?'Multiple colours':state.asianPaints?.name??'Enter a 4-character code'
   all('#surfaces button').forEach(b=>{
-    const paint=paints[area][b.dataset.name],value=paint.hex
-    b.style.setProperty('--color',value)
-    b.querySelector('.code').textContent=paint.asianPaints?.code??value
-    b.title=paint.asianPaints?paint.asianPaints.name+' · '+value:value
-    setPressed(b,surface===b.dataset.name)
+    b.hidden=wallsOnly.checked&&!wallSurfaces.has(b.dataset.name)
+    const group={owner:area,surface:b.dataset.name}
+    const summary=selectionState(paints,[group],app.members),paint=summary.state
+    b.style.setProperty('--color',summary.mixed?'linear-gradient(135deg,#ddd 50%,#666 50%)':paint.hex)
+    b.querySelector('.code').textContent=summary.mixed?'Mixed':summary.mixedShade?paint.hex:paint.asianPaints?.code??paint.hex
+    b.title=summary.mixed?'Multiple colours':!summary.mixedShade&&paint.asianPaints?paint.asianPaints.name+' · '+paint.hex:paint.hex
+    setPressed(b,items.some(e=>!e.key&&e.owner===area&&e.surface===b.dataset.name))
   })
-  all('#swatches button').forEach(b=>setPressed(b,state.hex===b.title))
-  $('#custom').style.setProperty('--color',state.hex)
-  hex.value=picker.value=state.hex
-  all('#finish button').forEach(b=>setPressed(b,b.textContent===state.finish))
+  all('#swatches button').forEach(b=>setPressed(b,!mixed&&state?.hex===b.title))
+  $('#custom').style.setProperty('--color',mixed?'linear-gradient(135deg,#ddd 50%,#666 50%)':state?.hex??'transparent')
+  picker.value=state?.hex??'#ffffff'
+  hex.value=mixed?'':state?.hex??''
+  hex.placeholder=mixed?'Mixed colours':''
+  all('#finish button').forEach(b=>setPressed(b,!mixedFinish&&b.textContent===state?.finish))
   $('#undo').disabled=!back.length;$('#redo').disabled=!forward.length
-  $('#angles').hidden=surface!=='Doors'||!app.leaves.length
-  app.paint(paints)
+  $('#angles').hidden=multi||(element?element.surface:surface)!=='Doors'||!app.leaves.length
+  app.paint(paints,$('#exact').checked?items:[],multi?chosen:[])
 }
 function swatches(){
   $('#swatches').replaceChildren()
@@ -232,6 +267,7 @@ function spin(v){
   app.spin(spinning=v);setPressed($('#spin'),v)
 }
 function switchArea(name,walking=false){
+  if(!multiple.checked)chosen=[]
   extrasMenu(false)
   $('#beds').hidden=true
   $('#aerial').setAttribute('aria-expanded',false)
@@ -254,10 +290,14 @@ function switchArea(name,walking=false){
   surface=Object.keys(paints[area])[0]
   $('#surfaces').replaceChildren()
   for(const key in paints[area]){
+    if(key==='elements')continue
     const b=document.createElement('button')
     b.dataset.name=key
     b.innerHTML='<span class="chip"></span>'+surfaceLabel(area,key)+'<span class="code"></span>'
-    b.onclick=()=>{surface=key;refresh()}
+    b.onclick=()=>{
+      if(multiple.checked)toggle({owner:area,surface:key})
+      else{surface=key;chosen=[];refresh()}
+    }
     $('#surfaces').append(b)
   }
   $('#studio').scrollTop=0
@@ -268,6 +308,30 @@ function collapse(value){
   $('#studio').hidden=value;$('#show').hidden=!value
 }
 switchArea(area);swatches();app.draw()
+wallsOnly.onchange=()=>{
+  if(wallsOnly.checked){
+    chosen=chosen.filter(e=>wallSurfaces.has(e.surface))
+    if(!wallSurfaces.has(surface))surface=area==='Exterior'?'Main walls':'Room walls'
+  }
+  refresh()
+}
+$('#exact').onchange=refresh
+multiple.onchange=()=>{
+  if(!multiple.checked){
+    const last=chosen.findLast(item=>item.owner===area)
+    if(last&&!last.key)surface=last.surface
+    chosen=last?.key?[last]:[]
+  }
+  refresh()
+}
+$('#leaveElement').onclick=()=>{chosen=[];refresh()}
+$('#clearElement').onclick=()=>{
+  const element=chosen.at(-1)
+  if(!element||!paints[area].elements?.[element.key])return
+  remember()
+  delete paints[area].elements[element.key]
+  refresh()
+}
 $('#outdoor').onclick=()=>switchArea('Exterior')
 $('#indoor').onclick=()=>switchArea(room.value)
 room.onchange=()=>{switchArea(room.value);room.blur()}
@@ -289,22 +353,21 @@ match.onclick=()=>showPhoto(false)
 collection.onchange=swatches
 $('#mix').onclick=()=>picker.click()
 picker.oninput=()=>{
-  if(!pending){remember();pending=true}
-  edit('hex',picker.value.toUpperCase(),false)
+  const continuing=pending
+  pending=setColor(picker.value.toUpperCase(),undefined,!continuing)||continuing
 }
 picker.onchange=()=>pending=false
 picker.onclick=()=>pending=false
 hex.onkeydown=e=>{
   if(e.key==='Enter')hex.blur()
-  if(e.key==='Escape'){hex.value=current().hex;hex.blur()}
+  if(e.key==='Escape'){refresh();hex.blur()}
 }
 hex.onchange=()=>{
   let v=hex.value.trim().replace(/^#/,'').toUpperCase()
   if(findShade(v)){setColor(findShade(v).hex,findShade(v));return}
   if(v.length===3)v=v.split('').map(c=>c+c).join('')
   if(/^[\dA-F]{6}$/.test(v))edit('hex','#'+v)
-  else toast('Enter a 3 or 6 digit hex code')
-  hex.value=current().hex
+  else{toast('Enter a 3 or 6 digit hex code');refresh()}
 }
 all('#finish button').forEach(b=>b.onclick=()=>edit('finish',b.textContent))
 all('#lighting button').forEach((b,i)=>b.onclick=()=>{
@@ -315,7 +378,11 @@ $('#hide').onclick=()=>collapse(true);$('#show').onclick=()=>collapse(false)
 $('#undo').onclick=()=>restore(back,forward)
 $('#redo').onclick=()=>restore(forward,back)
 $('#reset').onclick=()=>{
-  remember();paints=defaults();refresh()
+  $('#exact').checked=false
+  wallsOnly.checked=true
+  surface=area==='Exterior'?'Main walls':'Room walls'
+  multiple.checked=false
+  remember();chosen=[];paints=defaults();refresh()
   for(const door of angleState.keys())door.setAngle(door.degrees)
   angleState.clear();setDoors();app.mark()
   $('#beds').hidden=true
@@ -366,8 +433,10 @@ $('#json').onclick=()=>{
 $('#name').onclick=()=>{$('#rename input').value=project;$('#rename').showModal();$('#rename input').select()}
 $('#rename form').onsubmit=()=>{$('#name span').textContent=project=$('#rename input').value.trim()||project}
 $('#refs').hidden=publicSite
-const images=publicSite?[]:Object.entries(import.meta.glob('../*.{jpg,jpeg}',{eager:true,query:'?url',import:'default'}))
-const diagramImage=publicSite?null:import.meta.glob('../compound-design-concept.png',{eager:true,query:'?inline',import:'default'})['../compound-design-concept.png']
+const images=publicSite?{}:import.meta.glob([
+  '../references/photos/*.jpeg','../references/plans/Plan.jpg',
+  '../references/plans/compound-design-concept.png'
+],{eager:true,query:'?inline',import:'default'})
 const photos=[
   ['compound-design-concept.png','Compound · First plan'],
   ['4.54.11 PM','First floor · Window and bedroom door'],
@@ -390,9 +459,8 @@ const photos=[
   ['Z.jpeg','Ground floor · Granite tile texture']
 ]
 function photoURL(key){
-  if(key==='compound-design-concept.png')return diagramImage
-  const file=photoFile(key)
-  return images.find(([path])=>path==='../'+file)?.[1]
+  if(key==='Z.jpeg')return graniteURL.href
+  return images['../'+photoFile(key)]
 }
 let index=0
 function reference(n){
@@ -417,8 +485,9 @@ document.addEventListener('keydown',e=>{
     if(e.key==='ArrowLeft')reference(index-1)
   }
   if(e.key==='Escape'){menu(false);extrasMenu(false)}
-  if(e.target.matches('input,select')||$('dialog[open]'))return
+  if(e.target.matches('input[type=text],textarea')||$('dialog[open]'))return
+  if(e.key==='Escape'&&multiple.checked&&chosen.length)$('#leaveElement').click()
   if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
-    e.preventDefault();$(e.shiftKey||e.key==='y'?'#redo':'#undo').click()
+    e.preventDefault();$(e.shiftKey||e.key.toLowerCase()==='y'?'#redo':'#undo').click()
   }
 })

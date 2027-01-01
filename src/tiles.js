@@ -23,12 +23,13 @@ export function applyTile(material,map){
 
 // Keep the stone's original 4:3 proportions and colour. Run its long axis
 // along the long edge of each ground-floor slab, including the passage.
-export const granite=photo(new URL('../Z.jpeg',import.meta.url))
+export const graniteURL=new URL('./textures/granite.jpeg',import.meta.url)
+export const granite=photo(graniteURL)
 granite.wrapS=granite.wrapT=T.MirroredRepeatWrapping
 granite.rotation=Math.PI/2
 granite.center.set(.5,.5)
 
-const terracePhoto=photo(new URL('./terrace-tile.jpg',import.meta.url))
+const terracePhoto=photo(new URL('./textures/terrace-tile.jpg',import.meta.url))
 
 // Four grout intersections in the 1600 x 900 terrace photograph bound a
 // two-by-two tile repeat. Project UVs onto that trapezoid to undo foreshortening.

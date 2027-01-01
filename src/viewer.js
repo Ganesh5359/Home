@@ -6,6 +6,7 @@ import {plot} from './compound.js'
 import {interior} from './rooms.js'
 import {rooms,views,exteriorViews,roomLabel,surfaceLabel} from './layout.js'
 import {movementInput,walkSpace,roomAt} from './walk.js'
+import {elementPainter,applyPaint,exactColour} from './elements.js'
 
 export function viewer(container,select,enterRoom,startWalking){
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(30,1,.025,180)
@@ -33,6 +34,7 @@ export function viewer(container,select,enterRoom,startWalking){
   ground.rotation.x=-Math.PI/2;ground.position.y=-.118;ground.receiveShadow=true
   scene.add(hemi,sun,fill,ground,...lamps)
   const models={Exterior:exterior()}
+  const elements=elementPainter(),registered=new Set()
   let visible=[],viewIndex=0
   const sky=new T.Color(0xe4f1fc)
   let area='Exterior',stairs=false,inside=false,model,light=0,spinning=false,dirty=true
@@ -189,6 +191,10 @@ export function viewer(container,select,enterRoom,startWalking){
         }
       }
     }
+    for(const part of visible)if(!registered.has(part)){
+      elements.register(part.group)
+      registered.add(part)
+    }
     controls.enabled=!inside;ground.visible=!inside
     floor=inside?walkSpace(visible):null
     fit();lighting(light)
@@ -214,14 +220,35 @@ export function viewer(container,select,enterRoom,startWalking){
     }
     mark()
   }
-  function paint(colors){
-    for(const part of visible)for(const [name,m] of Object.entries(part.paint)){
-      const {hex,finish}=colors[part.group.name][name]
-      m.color.set(hex)
-      m.roughness={Matte:.96,Satin:.51,'Semi-gloss':.255}[finish]
-      m.metalness={Matte:0,Satin:.035,'Semi-gloss':.09}[finish]
+  let flash,paintState,flashTimer,exact=new Set(),outlined=[]
+  function paint(colors,selection=[],multi=[]){
+    clearTimeout(flashTimer)
+    flash=null
+    exact=new Set(selection)
+    for(const target of selection)if(!target.key){
+      for(const part of elements.members(target)){
+        if(colors[part.owner].elements?.[part.key])exact.add(part)
+      }
+    }
+    paintState=colors
+    for(const part of registered)for(const [name,m] of Object.entries(part.paint)){
+      applyPaint(m,colors[part.group.name][name])
+      exactColour(m,selection.some(s=>!s.key&&s.owner===part.group.name&&s.surface===name))
+    }
+    elements.paint(colors,null,exact)
+    if(outlined.length!==multi.length||multi.some((e,i)=>outlined[i]!==e)){
+      elements.outline(multi)
+      outlined=multi.slice()
     }
     mark()
+  }
+  function highlight(item){
+    if(exact.size||outlined.length)return
+    clearTimeout(flashTimer)
+    flash=item
+    elements.paint(paintState,item)
+    mark()
+    flashTimer=setTimeout(()=>paint(paintState),450)
   }
   function zoom(v){
     if(inside||stairs)goalFov=T.MathUtils.clamp(goalFov*v,33,97)
@@ -240,21 +267,28 @@ export function viewer(container,select,enterRoom,startWalking){
   const ray=new T.Raycaster(),tip=document.querySelector('#tip')
   function pick(e){
     const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top
+    // A preset change or door movement can precede the next render frame.
+    camera.updateMatrixWorld()
+    if(dirty)scene.updateMatrixWorld()
     ray.setFromCamera(new T.Vector2(x*2/r.width-1,1-y*2/r.height),camera)
-    const hit=ray.intersectObjects(visible.map(v=>v.group),true).find(h=>!h.object.material.transparent)
-    if(!hit||!hit.object.material.name)return
-    let group=hit.object.parent
-    while(group.parent!==scene)group=group.parent
-    return {surface:hit.object.material.name,area:hit.object.userData.room||group.name}
+    return elements.pick(ray.intersectObjects(visible.map(v=>v.group),true))
   }
   let drag=null,hover
   canvas.addEventListener('pointerdown',e=>{
-    tip.hidden=true;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:goalYaw,pitch:goalPitch}
+    clearTimeout(hover)
+    tip.hidden=true
+    if(drag||e.button!==0){
+      if(drag)drag.moved=true
+      return
+    }
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:goalYaw,pitch:goalPitch,moved:false}
     if(inside||stairs)canvas.setPointerCapture(e.pointerId)
   })
   canvas.addEventListener('pointermove',e=>{
     clearTimeout(hover)
     if(drag){
+      if(e.pointerId!==drag.id)return
+      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=5)drag.moved=true
       if(inside||stairs){
         goalYaw=drag.yaw-(e.clientX-drag.x)*.005
         goalPitch=T.MathUtils.clamp(drag.pitch+(e.clientY-drag.y)*.005,-1.49,1.49)
@@ -265,7 +299,7 @@ export function viewer(container,select,enterRoom,startWalking){
         if(drag||spinning)return
         const hit=pick(e)
         if(!hit)return
-        tip.textContent=roomLabel(hit.area)+' · '+surfaceLabel(hit.area,hit.surface)
+        tip.textContent=roomLabel(hit.owner)+' · '+surfaceLabel(hit.owner,hit.label)
         tip.hidden=false
         tip.style.left=Math.max(3,Math.min(e.offsetX+12,canvas.clientWidth-tip.offsetWidth-6))+'px'
         tip.style.top=Math.max(3,e.offsetY-tip.offsetHeight-5)+'px'
@@ -273,11 +307,14 @@ export function viewer(container,select,enterRoom,startWalking){
     }
   })
   canvas.addEventListener('pointerleave',()=>{clearTimeout(hover);tip.hidden=true})
-  canvas.addEventListener('pointercancel',()=>drag=null)
+  const cancelDrag=()=>{drag=null;clearTimeout(hover);tip.hidden=true}
+  canvas.addEventListener('pointercancel',cancelDrag)
+  window.addEventListener('blur',cancelDrag)
   canvas.addEventListener('pointerup',e=>{
-    if(drag&&drag.id===e.pointerId&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5){
+    if(!drag||drag.id!==e.pointerId)return
+    if(!drag.moved&&e.button===0&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5){
       const hit=pick(e)
-      if(hit)select(hit.surface,hit.area)
+      if(hit&&select(hit,hit.owner)!==false)highlight(hit)
     }
     drag=null
   })
@@ -303,7 +340,11 @@ export function viewer(container,select,enterRoom,startWalking){
   }
   requestAnimationFrame(tick)
   function screenshot(){
+    if(flash){flash=null;paint(paintState)}
+    elements.showOutline(false)
     draw()
+    elements.showOutline(true)
+    mark()
     const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height
     const ctx=c.getContext('2d')
     ctx.fillStyle=['#e9eef3','#f5dcc6','#23324b'][light];ctx.fillRect(0,0,c.width,c.height)
@@ -327,7 +368,7 @@ export function viewer(container,select,enterRoom,startWalking){
     navigation.clear()
     frameExterior([-9.44,40,10.85],[-9.44,0,8.38])
   }
-  return {lighting,change,paint,zoom,fit,screenshot,garden,overhead,configure,draw,
+  return {lighting,change,paint,zoom,fit,screenshot,garden,overhead,configure,draw,members:elements.members,
     layers:Object.fromEntries(Object.entries(extras).map(([id,group])=>[id,group.name])),
     entries:Object.keys(gates),get stairs(){return stairs},get view(){return viewIndex},get leaves(){return model.leaves||[]},mark,spin(value){spinning=controls.autoRotate=value}}
 }

@@ -58,6 +58,12 @@ h1 button svg.lucide{width:20px;height:20px}
 h2{font-size:11px;letter-spacing:1.4px;font-weight:690;text-transform:uppercase;color:#737d90}
 #studio section{padding:var(--gap) 0}
 #surfaces{margin-top:11px;display:grid;gap:3px}
+#surfaces[hidden],#selection[hidden]{display:none}
+#paintHint{margin:8px 0 0;font-size:12px;color:#596678}
+#selection{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+#selection div{width:100%;display:flex;align-items:center;gap:10px;padding:9px;border-radius:9px;background:#eff4ff;color:#204fd7}
+#selection button{font-size:12px;color:var(--blue);padding:6px 8px;background:#f2f5fa}
+#selection button:disabled{color:var(--gray)}
 #surfaces button{height:var(--row);justify-content:flex-start;gap:12px;padding:0 11px;border:1.4px solid transparent;color:#323b4d}
 #surfaces button[aria-pressed=true]{background:#eff4ff;border-color:var(--blue);color:#204fd7;font-weight:610}
 .chip,#custom label,#swatches button{background:var(--color);box-shadow:inset 0 0 0 1px #13244514;border-radius:6px}
@@ -65,6 +71,13 @@ h2{font-size:11px;letter-spacing:1.4px;font-weight:690;text-transform:uppercase;
 .code{margin-left:auto;font-size:12px;color:#7a8494;letter-spacing:.15px;font-weight:470;font-variant-numeric:tabular-nums}
 [aria-pressed=true] .code{color:var(--blue)}
 .colors{border-top:1px solid var(--line)}
+.exact{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;cursor:pointer}
+.exact input{accent-color:var(--blue);width:16px;height:16px;margin:0;cursor:pointer}
+.filters{display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0 6px}
+.filters .exact{margin:0}
+#selection #selectedItems{padding:0;max-height:94px;overflow:auto;flex-wrap:wrap;gap:5px;background:none}
+#selectedItems button{max-width:100%;height:28px;white-space:normal;text-align:left}
+#studio .colors[inert]{opacity:.48}
 .shade-entry{display:grid;grid-template-columns:104px 1fr;gap:6px 12px;align-items:center;margin-bottom:15px}
 .shade-entry label{font-weight:620;font-size:14px;grid-column:1/-1}
 #shadeCode{border:1px solid #cfd7e3;border-radius:9px;height:38px;padding:0 9px;text-transform:uppercase;font-variant-numeric:tabular-nums;width:100%;font-weight:560}
