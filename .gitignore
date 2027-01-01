@@ -1,3 +1,5 @@
 node_modules/
 .npm-cache/
 dist/
+.vercel/
+.env*
