@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Forma · House paint studio</title>
+  <script id="static-entry">location.replace('./dist/index.html')</script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%233459ed' d='M1 13L16 2l15 11v17H20V15l-4-3-4 3v15H1z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 36 36" width="36" height="36" fill="currentColor" aria-hidden="true"><path d="M2 13 18 1l16 12v20h-8V17l-8-6-8 6v16H2Z"/><path d="m14 19 4-3 4 3v14h-8Z" opacity=".6"/></svg>
+    Forma<span class="divider"></span><button id="name" title="Rename project"><span>My House</span><i data-icon="Pencil"></i></button>
+  </div>
+  <nav class="segment" aria-label="View">
+    <button id="outdoor" aria-pressed="true"><i data-icon="House"></i>Exterior</button>
+    <button id="indoor" aria-pressed="false"><i data-icon="Armchair"></i>Interior</button>
+  </nav>
+  <div class="actions">
+    <button id="undo" title="Undo (Ctrl+Z)" disabled><i data-icon="Undo2"></i></button>
+    <button id="redo" title="Redo (Ctrl+Y)" disabled><i data-icon="Redo2"></i></button>
+    <span class="divider"></span>
+    <button id="reset" title="Reset all paint"><i data-icon="RotateCcw"></i><span>Reset</span></button>
+    <button class="primary" id="export" aria-expanded="false"><i data-icon="Download"></i>Export<i data-icon="ChevronDown"></i></button>
+    <div id="menu" class="card" hidden>
+      <button id="shot"><i data-icon="Image"></i>Save view as PNG</button>
+      <button id="json"><i data-icon="FileJson"></i>Export paints as JSON</button>
+    </div>
+  </div>
+</header>
+<main>
+  <section id="stage" aria-label="Interactive house">
+    <div id="viewer"></div>
+    <img id="match" hidden alt="Reference for the selected viewpoint">
+    <div id="lighting" class="card" role="group" aria-label="Lighting">
+      <button aria-pressed="true" title="Daylight"><i data-icon="Sun"></i><span>Daylight</span></button>
+      <button aria-pressed="false" title="Golden Hour"><i data-icon="Sunset"></i><span>Golden Hour</span></button>
+      <button aria-pressed="false" title="Night"><i data-icon="Moon"></i><span>Night</span></button>
+    </div>
+    <div id="rooms" class="card" hidden><i data-icon="DoorOpen"></i><label class="select"><select id="room" aria-label="Choose room"></select><i data-icon="ChevronDown"></i></label><button title="Switch viewpoint" id="reverse"><i data-icon="SwitchCamera"></i></button></div>
+    <div id="views" class="card" hidden>
+      <label class="select"><select id="view" aria-label="Camera viewpoint"></select><i data-icon="ChevronDown"></i></label>
+      <button id="compare" aria-pressed="false">Photo</button>
+    </div>
+    <button id="show" class="card" hidden title="Open paint studio"><i data-icon="PaintRoller"></i><span>Paint Studio</span></button>
+    <div id="garden" class="card">
+      <button id="planting" aria-pressed="true" title="Toggle garden">
+        <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round"><path d="M5 18C0 3 16 9 21 3C22 15 17 22 6 19M2 22L14 12"/></svg>
+        Garden
+      </button>
+      <button id="aerial" aria-expanded="false">Plan<i data-icon="ChevronDown"></i></button>
+    </div>
+    <section id="beds" class="card" hidden>
+      <h2>Fence planting</h2>
+      <p><strong>Front</strong> · Low ixora and marigolds beside the gates.</p>
+      <p><strong>Sides</strong> · Small trees above a clipped green hedge.</p>
+      <p><strong>Rear</strong> · Screening shrubs and a separate herb bed.</p>
+      <button id="returnView">Return to view</button>
+    </section>
+    <button id="refs" class="card" title="View reference photos"><i data-icon="Images"></i><span>References</span></button>
+    <div class="card" id="walk" hidden role="group" aria-label="Walk using arrows or WASD">
+      <button data-dir="forward" title="Walk forward (↑ or W)">↑</button>
+      <button data-dir="left" title="Turn left (←)">←</button>
+      <button data-dir="back" title="Walk backward (↓ or S)">↓</button>
+      <button data-dir="right" title="Turn right (→)">→</button>
+    </div>
+    <div id="tools" class="card">
+      <button title="Zoom out" id="minus"><i data-icon="Minus"></i></button>
+      <button title="Zoom in" id="plus"><i data-icon="Plus"></i></button>
+      <span class="divider"></span>
+      <button title="Fit view" id="fit"><i data-icon="Scan"></i></button>
+      <button title="Auto rotate" id="spin" aria-pressed="false"><i data-icon="Orbit"></i></button>
+      <span class="divider"></span>
+      <button title="Fullscreen" id="full"><i data-icon="Maximize"></i></button>
+    </div>
+    <div id="tip" hidden></div>
+    <div id="toast" role="status" hidden></div>
+  </section>
+  <aside id="studio" class="card">
+    <h1><i data-icon="PaintRoller"></i>Paint Studio<button id="hide" title="Collapse paint studio"><i data-icon="ChevronsRight"></i></button></h1>
+    <section>
+      <h2>Surface</h2>
+      <div id="surfaces"></div>
+      <div id="angles" hidden></div>
+    </section>
+    <section class="colors">
+      <div class="line"><h2>Color</h2><label class="select"><select id="collection" aria-label="Paint palette"></select><i data-icon="ChevronDown"></i></label></div>
+      <div id="swatches"></div>
+      <div id="custom">
+        <label title="Choose custom color"><input type="color" id="picker" aria-label="Custom paint color"></label>
+        <input type="text" id="hex" maxlength="7" aria-label="Hex color" spellcheck="false">
+        <button id="mix" title="Open color picker"><i data-icon="Pipette"></i></button>
+      </div>
+      <h2>Finish</h2>
+      <div class="segment" id="finish"><button>Matte</button><button>Satin</button><button>Semi-gloss</button></div>
+    </section>
+  </aside>
+</main>
+<dialog id="gallery">
+  <h1>References<button class="close" title="Close"><i data-icon="X"></i></button></h1>
+  <div class="photo"><button id="prev" title="Previous"><i data-icon="ChevronLeft"></i></button><img id="reference" alt=""><button id="next" title="Next"><i data-icon="ChevronRight"></i></button></div>
+  <p></p>
+</dialog>
+<dialog id="rename">
+  <form method="dialog"><h1>Project name</h1><input required maxlength="38" aria-label="Project name"><div><button type="button" class="close">Cancel</button><button class="primary">Save</button></div></form>
+</dialog>
+<script type="module" src="/src/main.js"></script>
+</body></html>
