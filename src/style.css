@@ -65,6 +65,13 @@ h2{font-size:11px;letter-spacing:1.4px;font-weight:690;text-transform:uppercase;
 .code{margin-left:auto;font-size:12px;color:#7a8494;letter-spacing:.15px;font-weight:470;font-variant-numeric:tabular-nums}
 [aria-pressed=true] .code{color:var(--blue)}
 .colors{border-top:1px solid var(--line)}
+.shade-entry{display:grid;grid-template-columns:104px 1fr;gap:6px 12px;align-items:center;margin-bottom:15px}
+.shade-entry label{font-weight:620;font-size:14px;grid-column:1/-1}
+#shadeCode{border:1px solid #cfd7e3;border-radius:9px;height:38px;padding:0 9px;text-transform:uppercase;font-variant-numeric:tabular-nums;width:100%;font-weight:560}
+#shadeName{font-size:12px;line-height:1.35;color:#596678;overflow-wrap:anywhere}
+#shadeCode[aria-invalid=true]{border-color:#b94226}
+#shadeCode[aria-invalid=true]~#shadeName{color:#a3351e}
+#shadeCode:focus-visible{border-color:transparent}
 .line{justify-content:space-between;margin-bottom:15px}
 .select,#rooms{position:relative;justify-content:flex-end}
 select{appearance:none;font-weight:540;font-size:13px;padding-right:21px}

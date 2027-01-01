@@ -48,8 +48,7 @@ export function terrace(k){
   // Stairwell enclosure and paired grille leaves, the right leaf opens outward.
   block(.56,5.4,2.17,2.35)
   block(.56,.75,2.35,2.56)
-  block(.56,.75,3.59,4.37)
-  block(.75,1.56,4.19,4.37)
+  block(.56,.75,3.59,4.19)
   block(.56,.75,2.56,3.59,lintel)
   b(trim,.26,6.41,3.075,.66,.107,1.54)
   for(const hinge of [2.56,3.59]){

@@ -45,6 +45,7 @@ export function openings(name){
 // Exterior presets use eye, target and the width and height to frame at the target.
 // Terrace photos face along the long axis of the building, across the tiled deck.
 export const exteriorViews=[
+  ['Front facade','4.38.02 PM',[.38,1.68,20.41],[-.49,4.19,5.54],16.66,9.62,'site'],
   ['House & court','28 AM (1)',[-23,14.3,26],[-2.74,2.96,.41],30,19.5],
   ['Full compound',null,[-32,37,39],[-9.44,.54,8.38],57,47],
   ['Front yard','4.21.23 PM',[-3.73,5.73,5.86],[3.1,1,14.79],21.5,16.13,'site'],
@@ -59,7 +60,7 @@ export const exteriorViews=[
   ['First floor','12.06.59 PM (1)',[-6.21,5.74,.18],[.56,5.95,.15],12.06,6.78],
   ['Terrace stairs','12.06.59 PM',[-6.08,5.71,4.87],[-.08,5.39,-2.93],16.36,9.2],
   ['Terrace gate','12.07.00 PM',[-5.6,5.75,-3.75],[.56,5.22,.64],12.82,7.21],
-  ['Front facade','28 AM (1)',[-10.4,1.86,10.62],[-.94,3.85,1.65],24.6,13.95],
+  ['Front corner','28 AM (1)',[-10.4,1.86,10.62],[-.94,3.85,1.65],24.6,13.95],
   ['Rear elevation','29 AM',[.68,2.04,-24.4],[-.46,4.6,-.37],24.5,13.8],
   ['Side elevation','28 AM (2)',[22.8,2.5,3.66],[2.66,4.88,-.17],23.6,13.28]
 ]

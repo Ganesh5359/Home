@@ -87,6 +87,12 @@
       <div id="angles" hidden></div>
     </section>
     <section class="colors">
+      <div class="shade-entry">
+        <label for="shadeCode">Asian Paints</label>
+        <input id="shadeCode" type="text" placeholder="L124" list="shadeList" aria-describedby="shadeName" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <datalist id="shadeList"></datalist>
+        <span id="shadeName" role="status"></span>
+      </div>
       <div class="line"><h2>Color</h2><label class="select"><select id="collection" aria-label="Paint palette"></select><i data-icon="ChevronDown"></i></label></div>
       <div id="swatches"></div>
       <div id="custom">

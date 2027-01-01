@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {kit,randomSource} from './geometry.js'
+import {facade} from './facade.js'
 import {compound} from './compound.js'
 import {stairwell,depthScale} from './stairs.js'
 import {terrace} from './terrace.js'
@@ -10,6 +11,7 @@ export function exterior(){
   const site=kit()
   const wall=surface('Main walls'),trim=surface('Trims & borders'),door=surface('Doors','wood'),
     frame=surface('Window frames'),roof=surface('Roof & parapet'),fence=surface('Boundary & pillars')
+  surface('Facade accents')
   const granite=fixed('#333238','marble'), stone=fixed('#c7c3b9','marble'),dark='#47413b'
   const rand=randomSource()
   compound(site,k)
@@ -19,9 +21,6 @@ export function exterior(){
   b(wall,.58,2.34,-1.23,10.04,3.24,6.98)
   b(wall,.56,2.35,2.22,9.95,3.22,.12)
   for(let i=0;i<4;i++){
-    const h=.17*(i+1)
-    b(stone,-1.32,h/2+.035,5.8-i*.32,2.38,h,.32)
-    b(granite,-1.32,h+.038,5.8-i*.32,2.42,.045,.345)
     const step=.16*(i+1)
     b(stone,-7.61+i*.32,.085+step/2,.21,.32,step,1.26)
     b(granite,-7.61+i*.32,.076+step,.21,.346,.038,1.28)
@@ -45,22 +44,10 @@ export function exterior(){
     let x=-4.02+i*.98
     if(Math.abs(x-northX)>.85 || j===2)b(marble,x,1.265+1.06*j,2.31,.97,1.052,.05,.94+rand()*.06)
   }
-  for(const x of [-1.41,.39])windowUnit(frame,x,2.34,2.35,1.22,1.42)
-  // The corner stair enclosure, stacked dark windows and scored column
+  windowUnit(frame,-1.18,2.256,2.35,1.15,1.318)
+  windowUnit(frame,2.72,2.196,2.29,1.1,1.28)
   stairwell(k)
-  b(wall,3.58,.39,4.41,4.04,.68,.27,.84)
-  b(trim,2.22,4.14,4.44,1.27,6.84,.16,.75)
-  for(let i=0;i<25;i++)b(trim,2.22,.86+.273*i,4.56,1.25,.257,.135)
-  for(let i=0;i<2;i++){
-    const y=3.48+i*1.38
-    b(trim,3.64,y-.62,4.52,1.72,.115,.31)
-  }
-  for(const x of [2.88,4.46])b(trim,x,4.17,4.51,.145,2.7,.26)
-  b(trim,3.66,5.5,4.51,1.73,.18,.26)
-  b(trim,4.09,6.09,4.476,2.13,.14,.19)
-  b(trim,5.08,4.12,4.476,.14,3.88,.19)
-  b(trim,4.55,2.23,4.476,1.2,.14,.19)
-  for(let i=0;i<3;i++)b(trim,3.29+i*.53,7.16,4.42,.46,.63,.15)
+  facade(k,granite,stone)
   // Side and rear windows with projecting concrete hoods
   for(const [z,y,w] of [[-1.51,2.27,1.18],[-3.94,2.33,.85]]){
     windowUnit(frame,-4.45,y,z,w,1.42,-1)
@@ -79,29 +66,20 @@ export function exterior(){
   b(trim,-.43,3.965,-1.28,12.43,.27,7.26)
   b(trim,-3.043,3.965,3.36,7.205,.27,2.02)
   b(trim,5.692,3.965,3.36,.184,.27,2.02)
-  b(trim,-2.55,3.965,4.52,8.19,.27,.30)
+  b(trim,-3.08,3.965,4.52,7.13,.27,.30)
   b(roof,-6.46,4.506,-.14,.22,.84,9.45)
   b(trim,-6.46,4.94,-.14,.28,.065,9.54)
   b(roof,-2.94,4.506,-4.76,6.83,.84,.19)
   b(trim,-2.94,4.94,-4.76,6.87,.065,.24)
-  for(const z of [4.61,-4.88])b(trim,-2.55,4.164,z,8.16,.126,.135)
+  b(trim,-3.05,4.164,4.61,7.12,.126,.135)
+  b(trim,-2.55,4.164,-4.88,8.16,.126,.135)
   b(trim,-6.60,4.164,-.124,.12,.126,9.54)
   terrace(k)
   for(const x of [2,2.39])b(trim,x,8.25,4.66,.16,1.23,.16)
   b(trim,3.66,8.22,4.66,1.33,1.22,.19)
   for(let j=0;j<7;j++)b(roof,3.66,7.86+j*.123,4.765,.98,.069,.038,.76)
-  // Veranda pillars, balcony panels and walnut privacy slats
-  for(const [x,z] of [[-3.03,4.38],[-6.4,4.38],[-6.4,-4.63]]){
-    b(trim,x,2.24,z,.34,3.2,.36)
-    b(fence,x,.82,z,.5,1.59,.5)
-    b(trim,x,1.63,z,.55,.07,.56)
-  }
-  // Low sill between the two raised front panels, with a solid corner return.
-  b(wall,-2.51,4.195,4.48,8.11,.19,.21)
-  for(const [x,w,h] of [[-6.37,.39,.89],[-2.52,1.65,1.05],[.66,1.56,.89]]){
-    b(wall,x,4.09+h/2,4.49,w,h,.255)
-    b(trim,x,4.12+h,4.49,w+.078,.072,.312)
-  }
+  // The front corner cantilevers beyond the single porch pillar.
+  b(trim,-6.4,2.24,-4.63,.32,3.2,.34)
   function slats(x,y,z,w,h,side=false){
     const count=Math.floor(w/.127)
     for(let i=0;i<count;i++){
@@ -110,18 +88,11 @@ export function exterior(){
     }
     for(const a of [-1,1])b(metal,x,y+a*h*.44,z,side?.065:w,.04,side?w:.065)
   }
-  for(const X of [.83,1.09])for(const Y of [4.53,4.75])b(trim,X,Y,4.644,.205,.177,.096)
-  for(const X of [.19,.44,.69])b(trim,X,4.925,4.644,.16,.265,.096)
-  for(const side of [-1,1])for(let j=0;j<3;j++)
-    b(trim,-2.52+side*(.19+j*.083),4.62+j*j*.023,4.65,.096,.064,.078)
-  b(trim,-2.52,4.84,4.65,.09,.115,.078)
-  // Compound wall with coping and two entrances
   function run(x,z,w,d,h=1.63){
     b(fence,x,h/2+.04,z,w,h,d)
     b(trim,x,h+.07,z,w+.045,.074,d+.045)
     b(granite,x,.17,z,w+.04,.26,d+.04)
   }
-  run(-4.52,4.43,3.92,.32,1.69);run(.75,4.43,1.88,.32,1.69)
   run(-6.4,2.73,.25,3.35,1.69)
   run(-6.4,-2.64,.25,4.0,1.69)
   slats(-6.4,1.31,.21,1.66,1.15,true)
@@ -129,24 +100,10 @@ export function exterior(){
     b(fence,-6.4,1.01,z,.36,1.95,.28)
     b(trim,-6.4,2,z,.42,.073,.34)
   }
-  for(const x of [-2.5,-.14]){
-    b(fence,x,1.036,4.43,.33,2,.4)
-    b(trim,x,2.06,4.43,.41,.068,.48)
-    b(metal,x,1.75,4.67,.14,.28,.09)
-    b(bulbs,x,1.75,4.72,.105,.18,.012)
-  }
-  slats(-1.32,1.3,4.45,2,1.14)
-  b(metal,-1.32,1.28,4.506,.038,1.16,.04)
   for(const x of [-4.67,-2.14,.39])for(const z of [2.98,4]){
     b(metal,x,3.812,z,.16,.04,.16);b(bulbs,x,3.783,z,.138,.028,.138)
   }
-  for(const x of [4.04,5.31]){
-    b(metal,x,6.75,4.45,.13,.28,.14)
-    b(bulbs,x,6.75,4.53,.087,.136,.02)
-  }
   shade(.28,.038,.22,17,14,.69)
-  shade(-1.35,.039,5.52,4.4,2.3,.34)
-  for(const x of [-2.48,-.17])shade(x,.04,4.32,2.8,2.2,.46)
   const house=k.finish()
   // The plan gives 28'10" across the rooms plus 8' of veranda. The reference
   // elevation grid spans 9.09 units from the rear face to the stair tower.

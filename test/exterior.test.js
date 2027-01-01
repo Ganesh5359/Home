@@ -37,6 +37,15 @@ test('Roof landing has a break in the parapet aligned with the stair flight',()=
   assert.ok(across(-4.87).point.x>5)
   assert.ok(across(-3.96).point.x<0)
 })
+test('The front gate opens to the door and the tower accents can be painted separately',()=>{
+  const front=x=>first([x,1.44,9],[0,0,-1])
+  assert.equal(front(-2.69).object.material,house.paint.Doors)
+  assert.ok(front(-2.69).point.z<3.5)
+  assert.equal(front(-3.38).object.material,house.paint['Boundary & pillars'])
+  assert.equal(front(1.14).object.material,house.paint['Facade accents'])
+  assert.equal(first([2.7,4.9,9],[0,0,-1]).point.z<5.15,true)
+  assert.equal(first([2.7,3.45,9],[0,0,-1]).point.z<5.15,true)
+})
 test('The compound wall steps down and the garden leaves both gates open',()=>{
   for(const [a,b] of Object.values(gates)){
     const x=(a+b)/2

@@ -1,5 +1,6 @@
 import {createElement, House,Armchair, Pencil,Undo2,Redo2,RotateCcw,Download,ChevronDown,Image,FileJson,Sun,Sunset,Moon,DoorOpen,PaintRoller,Images,Minus,Plus,Scan,Orbit,Maximize,ChevronsRight,Pipette,X,ChevronLeft,ChevronRight,Check,SwitchCamera} from 'lucide'
 import {viewer} from './viewer.js'
+import {findShade,shadeSuggestions,colorChange} from './shades.js'
 import {rooms,views as indoorViews,exteriorViews,photoFile} from './layout.js'
 const views={Exterior:exteriorViews,...indoorViews}
 const icons={House,Armchair,Pencil,Undo2,Redo2,RotateCcw,Download,ChevronDown,Image,FileJson,Sun,Sunset,Moon,DoorOpen,PaintRoller,Images,Minus,Plus,Scan,Orbit,Maximize,ChevronsRight,Pipette,X,ChevronLeft,ChevronRight,SwitchCamera}
@@ -25,6 +26,7 @@ function defaults(){
   const data={Exterior:{'Main walls':matte('E4E4DF'),'Trims & borders':matte('F5F5F2','Satin'),Doors:matte('8B6547','Semi-gloss'),'Window frames':matte('322B29','Satin'),'Roof & parapet':matte('A4A19A'),'Boundary & pillars':matte('DBDDDA')}}
   for(const name in rooms)data[name]={'Room walls':matte('EFEFEC'),'Accent wall':matte('EFEFEC'),Ceiling:matte('F5F5F2'),Doors:matte('8B6547','Satin'),'Trim & baseboards':matte(name.startsWith('Up')?'DBDDDA':'322B29','Satin')}
   delete data.Kitchen.Doors
+  data.Exterior['Facade accents']=matte('ECECE9','Satin')
   return data
 }
 let paints=defaults(),area='Exterior',surface='Main walls',spinning=false,toastTimer,pending
@@ -33,6 +35,7 @@ const back=[],forward=[]
 const current=()=>paints[area][surface]
 const setPressed=(button,on)=>button.setAttribute('aria-pressed',String(on))
 const room=$('#room'),collection=$('#collection'),picker=$('#picker'),hex=$('#hex')
+const shadeInput=$('#shadeCode'),shadeName=$('#shadeName')
 for(const key in palettes)collection.add(new Option(key))
 for(const key in rooms)room.add(new Option(key))
 const app=viewer($('#viewer'),(hit,owner)=>{
@@ -94,16 +97,52 @@ function restore(src,dst){
   dst.push(paints);paints=src.pop();refresh()
 }
 function edit(field,value,save=true){
+  if(field==='hex')return setColor(value,undefined,save)
   if(current()[field]===value)return
   if(save)remember()
   current()[field]=value;refresh()
 }
+function setColor(value,shade,save=true){
+  const next=colorChange(current(),value,shade)
+  if(next!==current()){
+    if(save)remember()
+    paints[area][surface]=next
+  }
+  showPhoto(false)
+  refresh()
+}
+function suggestCodes(prefix){
+  $('#shadeList').replaceChildren(...shadeSuggestions(prefix).map(({name,code})=>new Option(name,code)))
+}
+function readCode(commit=false){
+  const key=shadeInput.value.trim().toUpperCase()
+  const match=findShade(key)
+  if(match){
+    setColor(match.hex,match)
+    return
+  }
+  suggestCodes(key)
+  const invalid=key.length>=4||commit&&key.length>0
+  shadeInput.setAttribute('aria-invalid',String(invalid))
+  shadeName.textContent=invalid?'Unknown code. Paint unchanged.':'Enter a 4-character code'
+}
+shadeInput.onfocus=()=>{shadeInput.select();suggestCodes('')}
+shadeInput.oninput=()=>readCode()
+shadeInput.onkeydown=e=>{
+  if(e.key==='Enter'){e.preventDefault();readCode(true);if(findShade(shadeInput.value))shadeInput.blur()}
+  if(e.key==='Escape'){refresh();shadeInput.blur()}
+}
+shadeInput.onblur=()=>{if(!shadeInput.value.trim())refresh()}
 function refresh(){
   const state=current()
+  shadeInput.value=state.asianPaints?.code??''
+  shadeInput.removeAttribute('aria-invalid')
+  shadeName.textContent=state.asianPaints?.name??'Enter a 4-character code'
   all('#surfaces button').forEach(b=>{
-    const value=paints[area][b.dataset.name].hex
+    const paint=paints[area][b.dataset.name],value=paint.hex
     b.style.setProperty('--color',value)
-    b.querySelector('.code').textContent=value
+    b.querySelector('.code').textContent=paint.asianPaints?.code??value
+    b.title=paint.asianPaints?paint.asianPaints.name+' · '+value:value
     setPressed(b,surface===b.dataset.name)
   })
   all('#swatches button').forEach(b=>setPressed(b,state.hex===b.title))
@@ -192,6 +231,7 @@ hex.onkeydown=e=>{
 }
 hex.onchange=()=>{
   let v=hex.value.trim().replace(/^#/,'').toUpperCase()
+  if(findShade(v)){setColor(findShade(v).hex,findShade(v));return}
   if(v.length===3)v=v.split('').map(c=>c+c).join('')
   if(/^[\dA-F]{6}$/.test(v))edit('hex','#'+v)
   else toast('Enter a 3 or 6 digit hex code')

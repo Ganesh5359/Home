@@ -112,11 +112,11 @@ export function compound(k,house){
   shade(x,.087,z-.88,3.88,4.69,.67)
   shade(-7.11,.087,.33,3.3,3.5,.46)
   // Existing sapling in the forecourt.
-  pole('#806245',[2.63,.035,11.18],[2.69,2.81,11.26],.047,.017)
+  pole('#806245',[5.23,.035,11.18],[5.29,2.81,11.26],.047,.017)
   for(let j=0;j<29;j++){
     const a=j*2.4,r=rand()*.35
     k.add(new T.IcosahedronGeometry(.13+rand()*.11,0),j%3?'#779343':'#506d34',
-      2.69+Math.cos(a)*r,2.1+j*.033,11.26+Math.sin(a)*r)
+      5.29+Math.cos(a)*r,2.1+j*.033,11.26+Math.sin(a)*r)
   }
-  shade(2.63,.038,11.18,1.9,1.9,.41)
+  shade(5.23,.038,11.18,1.9,1.9,.41)
 }
